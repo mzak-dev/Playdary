@@ -1,0 +1,68 @@
+.trailer {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes trailer-rise {
+  from { opacity: 0; transform: translateY(36px) scale(0.98); filter: blur(14px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes trailer-fade-out {
+  to { opacity: 0; filter: blur(10px); }
+}
+
+@keyframes trailer-pop {
+  from { opacity: 0; transform: scale(0.86); filter: blur(10px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes trailer-type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes trailer-glow {
+  50% { opacity: 0.9; transform: scale(1.08); }
+}
+
+@keyframes trailer-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.trailer-in {
+  opacity: 0;
+  animation: trailer-rise 1100ms var(--ease) forwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+.trailer-pop {
+  opacity: 0;
+  animation: trailer-pop 900ms var(--ease) forwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+.trailer-out {
+  animation: trailer-fade-out 500ms ease-in forwards;
+  animation-delay: var(--out, 0ms);
+}
+
+.trailer-type {
+  animation: trailer-type 1400ms steps(28, end) forwards;
+  animation-delay: var(--delay, 0ms);
+  clip-path: inset(0 100% 0 0);
+}
+
+.trailer-glow {
+  animation: trailer-glow 4s ease-in-out infinite;
+}
+
+.trailer-progress {
+  transform-origin: left;
+  animation: trailer-progress var(--total) linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trailer-in, .trailer-pop { opacity: 1; filter: none; }
+  .trailer-type { clip-path: none; }
+}
