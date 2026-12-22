@@ -2,7 +2,7 @@ import { ActivityItem, Avatar, Button, SegmentedControl, Skeleton, type Activity
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PRIVACY, useProfile } from "../../lib/profile";
-import { relativeTime, useFriendActivity, useFriendCards } from "../../lib/friends";
+import { playingLabel, relativeTime, useFriendActivity, useFriendCards } from "../../lib/friends";
 import { LoadError } from "../load-error";
 import { RowSkeletons } from "./row-skeletons";
 import { Panel, SectionHeading } from "../panel";
@@ -25,7 +25,7 @@ export function ActivityTab({ userId }: { userId: string }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("Wszystko");
   const activity = useFriendActivity(KINDS[filter]);
   const events = activity.data ?? [];
-  const playing = (cards.data ?? []).filter((card) => card.playing);
+  const playing = (cards.data ?? []).filter((card) => card.playing).sort((a, b) => Number(Boolean(b.playing?.liveSince)) - Number(Boolean(a.playing?.liveSince)));
   const openGame = (gameId: number) => navigate({ to: "/games/$gameId", params: { gameId: String(gameId) } });
 
   return (
@@ -65,17 +65,17 @@ export function ActivityTab({ userId }: { userId: string }) {
       </section>
 
       <aside className="flex min-w-0 flex-col gap-4">
-        <Panel title="Teraz grają">
+        <Panel title="W co grają">
           {cards.isPending && <Skeleton aria-hidden className="h-10" />}
           {cards.isError && <LoadError text="Nie udało się wczytać znajomych." onRetry={() => cards.refetch()} />}
-          {cards.data && playing.length === 0 && <p className="text-sm text-muted-foreground">Nikt ze znajomych teraz nie gra.</p>}
+          {cards.data && playing.length === 0 && <p className="text-sm text-muted-foreground">Znajomi nie mają teraz żadnej gry w toku.</p>}
           <div className="flex flex-col gap-3.5">
             {playing.map((card) => (
-              <button key={card.id} type="button" onClick={() => card.playing && openGame(card.playing.id)} className="flex items-center gap-3 text-left">
-                <Avatar name={card.username} status="playing" />
+              <button key={card.id} type="button" disabled={!card.playing?.id} onClick={() => card.playing?.id && openGame(card.playing.id)} className="flex items-center gap-3 text-left">
+                <Avatar name={card.username} status={card.playing?.liveSince ? "playing" : undefined} />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-[15px] leading-[22px] font-semibold">{card.username}</span>
-                  <span className="truncate text-[13px] leading-[18px] text-muted-foreground">{card.playing?.name}</span>
+                  <span className="truncate text-[13px] leading-[18px] text-muted-foreground">{playingLabel(card)}</span>
                 </span>
               </button>
             ))}

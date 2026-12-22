@@ -1,5 +1,6 @@
 import { plural, showToast, type ActivityKind } from "@playdary/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LIVE_REFRESH } from "./steam";
 import { supabase } from "./supabase";
 
 export type FriendCard = {
@@ -9,7 +10,7 @@ export type FriendCard = {
   done: number | null;
   rated: number | null;
   match: number | null;
-  playing: { id: number; name: string } | null;
+  playing: { id: number | null; name: string; liveSince: number | null } | null;
   muted: boolean;
 };
 
@@ -53,9 +54,10 @@ const rpc = async <T>(name: string, args?: Record<string, unknown>) => {
 export const useFriendCards = () =>
   useQuery({
     queryKey: ["social", "cards"],
+    refetchInterval: LIVE_REFRESH,
     queryFn: async (): Promise<FriendCard[]> => {
       const rows = await rpc<
-        { friend_id: string; username: string; since: string; done: number | null; rated: number | null; match: number | null; playing_id: number | null; playing_name: string | null; muted: boolean }[]
+        { friend_id: string; username: string; since: string; done: number | null; rated: number | null; match: number | null; playing_id: number | null; playing_name: string | null; muted: boolean; live_since?: string | null }[]
       >("friend_cards");
       return rows.map((row) => ({
         id: row.friend_id,
@@ -64,7 +66,7 @@ export const useFriendCards = () =>
         done: row.done,
         rated: row.rated,
         match: row.match,
-        playing: row.playing_id === null || row.playing_name === null ? null : { id: row.playing_id, name: row.playing_name },
+        playing: row.playing_name === null ? null : { id: row.playing_id, name: row.playing_name, liveSince: row.live_since ? Date.parse(row.live_since) : null },
         muted: row.muted,
       }));
     },
@@ -145,6 +147,8 @@ export function useFriendAction(userId: string) {
       ]),
   });
 }
+
+export const playingLabel = ({ playing }: FriendCard) => playing && `${playing.liveSince ? "Teraz gra" : "Na liście „Gram”"}: ${playing.name}`;
 
 const RELATIVE = new Intl.RelativeTimeFormat("pl", { numeric: "auto" });
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

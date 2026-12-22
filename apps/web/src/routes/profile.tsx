@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { AppShell } from "../components/app-shell";
 import { LoadError } from "../components/load-error";
 import { Panel } from "../components/panel";
+import { LinkedAccounts } from "../components/profile/linked-accounts";
 import { Overview } from "../components/profile/overview";
 import { Ratings } from "../components/profile/ratings";
 import { requireSession } from "../lib/auth";
@@ -201,6 +202,7 @@ function Settings({ session, userId, username }: SettingsProps) {
       </div>
 
       <div className="flex max-w-[560px] min-w-[min(420px,100%)] flex-1 flex-col gap-6">
+        <LinkedAccounts userId={userId} />
         <Panel title="Powiadomienia">
           <div className="flex flex-col">
             {NOTIFICATION_ROWS.map((row) => (

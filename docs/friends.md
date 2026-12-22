@@ -24,7 +24,7 @@
 - Callable by `authenticated`: `friend_cards`, `friend_detail`, `friend_activity`, `friend_requests`, `search_users`.
 - Internal helpers (execute revoked): `my_friend_ids`, `can_view`, `mutual_friends`, `taste_match`, `friend_events`.
 - Taste match is `1 - avg(|score difference|) / 9` over games both users rated; no common ratings gives `null`.
-- "Now playing" is the friend's most recently added game on the `playing` list, not an online status.
+- `playing_name` is the running Steam game when `live_since` is set (see `steam.md`), otherwise the most recently added game on the `playing` list. Only a live game gets the green dot.
 
 - `friend_activity(p_limit, p_kinds)` filters by kind (`rated`, `follow`, `wish`, `done`) before the limit, so a filter always looks through the whole history.
 

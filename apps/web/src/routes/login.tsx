@@ -1,5 +1,5 @@
 import { Button, SegmentedControl, TextField } from "@playdary/design-system";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
 import { LoginStage } from "../components/login/login-stage";
 import { APP_URL, inAppPath, rememberReturnPath, toLocation } from "../lib/auth";
@@ -132,6 +132,9 @@ function Login() {
           <Button type="button" variant="outline" className="flex-1" onClick={() => signInWith("google")}>Google</Button>
           <Button type="button" variant="outline" className="flex-1" onClick={() => signInWith("discord")}>Discord</Button>
         </div>
+        <Link to="/privacy" className="self-center text-[13px] leading-[18px] text-muted-foreground underline hover:text-foreground">
+          Polityka prywatności
+        </Link>
       </form>
     </LoginStage>
   );

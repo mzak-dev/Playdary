@@ -1,14 +1,14 @@
 import { ActivityItem, Avatar, Button, MatchMeter, MatchRing, Skeleton, StatTile, Switch, TextField, scrollBehavior } from "@playdary/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { doneCount, relativeTime, useFriendAction, useFriendCards, useFriendDetail, type FriendCard } from "../../lib/friends";
+import { doneCount, playingLabel, relativeTime, useFriendAction, useFriendCards, useFriendDetail, type FriendCard } from "../../lib/friends";
 import { ratingsCount } from "../../lib/taste";
 import { LoadError } from "../load-error";
 import { RowSkeletons } from "./row-skeletons";
 import { Panel } from "../panel";
 
 const sinceLabel = (since: number) => new Date(since).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
-const statusLabel = (card: FriendCard) => (card.playing ? `Gra w ${card.playing.name}` : `Znajomi od ${sinceLabel(card.since)}`);
+const statusLabel = (card: FriendCard) => playingLabel(card) ?? `Znajomi od ${sinceLabel(card.since)}`;
 
 type FriendsTabProps = { userId: string; friendId?: string; onSelect: (id?: string) => void };
 
@@ -48,10 +48,10 @@ export function FriendsTab({ userId, friendId, onSelect }: FriendsTabProps) {
         {visible.map((card) => (
           <button key={card.id} id={`friend-${card.id}`} type="button" onClick={() => onSelect(card.id)} className="flex min-w-0 flex-col gap-4 rounded-lg border border-transparent bg-secondary p-5 text-left transition duration-200 hover:-translate-y-[3px] hover:border-primary focus-visible:border-primary motion-reduce:transition-none">
             <span className="flex items-center gap-3.5">
-              <Avatar name={card.username} status={card.playing ? "playing" : undefined} />
+              <Avatar name={card.username} status={card.playing?.liveSince ? "playing" : undefined} />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-base leading-[22px] font-bold">{card.username}</span>
-                <span className={`truncate text-[13px] leading-[18px] ${card.playing ? "font-medium text-success" : "text-muted-foreground"}`}>{statusLabel(card)}</span>
+                <span className={`truncate text-[13px] leading-[18px] ${card.playing?.liveSince ? "font-medium text-success" : "text-muted-foreground"}`}>{statusLabel(card)}</span>
               </span>
             </span>
             <MatchMeter value={card.match} />
@@ -96,10 +96,11 @@ function FriendDetail({ userId, card, onBack }: DetailProps) {
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-x-7 gap-y-5">
-        <Avatar name={card.username} size="lg" status={card.playing ? "playing" : undefined} />
+        <Avatar name={card.username} size="lg" status={card.playing?.liveSince ? "playing" : undefined} />
         <div className="flex min-w-0 flex-col gap-1">
           <h2 ref={heading} tabIndex={-1} className="wrap-anywhere outline-none font-display text-[32px] leading-[38px] font-extrabold tracking-tight">{card.username}</h2>
-          <span className="text-[15px] leading-[22px] font-medium">{statusLabel(card)}</span>
+          <span className="text-[15px] leading-[22px] font-medium wrap-anywhere">{statusLabel(card)}</span>
+          {card.playing?.liveSince && <span className="text-[13px] leading-[18px] text-muted-foreground">Początek: {relativeTime(card.playing.liveSince)}, przez Steam</span>}
           {card.playing && <span className="text-[13px] leading-[18px] text-muted-foreground">Znajomi od {sinceLabel(card.since)}</span>}
         </div>
         <div className="sm:ml-auto">
