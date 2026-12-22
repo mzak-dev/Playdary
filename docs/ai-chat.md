@@ -1,5 +1,13 @@
 # AI chat
 
+## Status: switched off
+
+The assistant is off until a provider plan that allows users in the EEA is chosen; the Gemini API terms require Paid Services there. To turn it back on:
+
+1. Set `AI_ENABLED` to `true` in `apps/web/src/lib/ai-chat.ts` (shows the button and the panel).
+2. Run `supabase secrets set AI_ENABLED=true` (the function answers 503 `unavailable` otherwise).
+3. Review `DEFAULT_CHAIN`: `gemini-2.5-flash` and `llama-3.3-70b-versatile` have been retired.
+
 ## Flow
 
 - Client: `apps/web/src/lib/ai-chat.ts` posts `{ messages, mode }` to `/functions/v1/ai-chat` with the user JWT and reads SSE.

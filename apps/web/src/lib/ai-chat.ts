@@ -35,6 +35,8 @@ type StreamEvent =
   | { event: "done"; data: { model: string | null; ms: number } }
   | { event: "error"; data: { code: "interrupted" | "unavailable" } };
 
+export const AI_ENABLED: boolean = false;
+
 const ENDPOINT = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
 
 export const parseSseBlocks = (buffer: string) => {
