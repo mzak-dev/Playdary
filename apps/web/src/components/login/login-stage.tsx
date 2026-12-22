@@ -2,7 +2,6 @@ import { Button, CoverWall, SegmentedControl, Skeleton, type Game } from "@playd
 import { Pause, Play } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { OFFLINE_SHOWCASE, useLoginShowcase } from "../../lib/login-showcase";
-import { AssistantDemo } from "./assistant-demo";
 import { FriendsDemo } from "./friends-demo";
 import { RatingsDemo } from "./ratings-demo";
 import { ReleasesDemo } from "./releases-demo";
@@ -12,7 +11,6 @@ const BENEFITS = {
   Premiery: "Obserwuj gry, na które czekasz, i odliczaj do premiery co do sekundy.",
   Oceny: "Oceniaj gry w skali do 10 i układaj je na listach: gram, chcę zagrać, ukończone, porzucone.",
   Znajomi: "Zaproś znajomych i sprawdź, z kim masz najbardziej podobny gust.",
-  AI: "Pytaj zwykłymi zdaniami, a asystent przeszuka bazę gier i Twoje listy.",
 } as const;
 
 type Benefit = keyof typeof BENEFITS;
@@ -63,7 +61,6 @@ export function LoginStage({ children, onSignUp }: { children: ReactNode; onSign
             {showcase && active === "Premiery" && <ReleasesDemo games={showcase.upcoming} selected={upcoming} onSelect={setUpcoming} />}
             {showcase && active === "Oceny" && <RatingsDemo game={released ?? showcase.released[0]} scores={scores} onScore={score} />}
             {showcase && active === "Znajomi" && <FriendsDemo games={showcase.released} scores={scores} onScore={score} />}
-            {showcase && active === "AI" && <AssistantDemo showcase={showcase} onOpen={show} />}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] leading-[18px] text-muted-foreground">
             <span>To przykład. Wybierz dowolną okładkę w tle, żeby zobaczyć ją tutaj.</span>
