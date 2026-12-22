@@ -1,6 +1,7 @@
 import { Check, Eye } from "lucide-react";
 import type { MouseEvent } from "react";
 import { cn } from "../lib/cn";
+import { waitingLabel } from "../lib/plural";
 import type { Friend, Game, GameList } from "../types";
 import { Button } from "./button";
 import { Countdown } from "./countdown";
@@ -29,9 +30,8 @@ const trackPointer = (e: MouseEvent<HTMLElement>) => {
 };
 
 export function GameCard({ game, rank, friend, list = null, following = false, onFollow, onListChange, onOpen, overlay = false, className }: GameCardProps) {
-  const meta = [game.genres.slice(0, 2).join(" · "), game.hypes ? `${game.hypes.toLocaleString("pl-PL")} obserwujących` : ""]
-    .filter(Boolean)
-    .join(" · ");
+  const genres = game.genres.slice(0, 2).join(" · ");
+  const waiting = game.hypes ? `${waitingLabel(game.hypes)} (IGDB)` : "";
 
   const actions = (
     <div className="relative z-[3] flex flex-wrap gap-2">
@@ -45,7 +45,7 @@ export function GameCard({ game, rank, friend, list = null, following = false, o
 
   if (overlay) {
     return (
-      <article className={cn("group relative isolate flex flex-col overflow-hidden rounded-lg bg-card text-white transition-transform duration-200 hover:z-10 hover:-translate-y-[3px] focus-within:z-10", className)}>
+      <article className={cn("dark group relative isolate flex flex-col overflow-hidden rounded-lg bg-card text-white transition-transform duration-200 hover:z-10 hover:-translate-y-[3px] focus-within:z-10", className)}>
         <GameCover title={game.title} cover={game.cover} className="aspect-[2/3] transition-transform duration-500 group-hover:scale-105" />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 via-40% to-transparent to-65%" />
         {rank && <span className="absolute top-3 left-3 z-[1] rounded-full bg-black/60 px-2.5 py-1 font-display text-[13px] leading-[18px] font-bold backdrop-blur-sm">#{rank}</span>}
@@ -54,13 +54,16 @@ export function GameCard({ game, rank, friend, list = null, following = false, o
             <ScoreBadge value={game.score} />
           </span>
         )}
-        <button type="button" aria-label={`Otwórz: ${game.title}`} onClick={onOpen} className="absolute inset-0 z-[2] cursor-pointer" />
+        <button type="button" aria-label={`Otwórz: ${game.title}`} onClick={onOpen} className="absolute inset-0 z-[2] cursor-pointer rounded-lg focus-visible:-outline-offset-2" />
         <div className="pointer-events-none absolute inset-x-2 bottom-2 z-[3] flex flex-col gap-2 rounded-md border border-white/10 bg-black/55 p-3 backdrop-blur-md [&_button]:pointer-events-auto">
           <h3 className="line-clamp-2 font-display text-base leading-5 font-bold">{game.title}</h3>
-          <p className="truncate text-xs leading-4 text-white/70">{meta}</p>
+          <p className="flex flex-col text-xs leading-4 text-white/70">
+            <span className="truncate">{genres}</span>
+            <span>{waiting}</span>
+          </p>
           <Countdown to={game.releaseDate} compact />
           {actions}
-          {friend && <FriendNotice {...friend} />}
+          {friend && <FriendNotice {...friend} compact />}
         </div>
       </article>
     );
@@ -84,19 +87,13 @@ export function GameCard({ game, rank, friend, list = null, following = false, o
             <ScoreBadge value={game.score} />
           </span>
         )}
-        <button type="button" aria-label={`Otwórz: ${game.title}`} onClick={onOpen} className="absolute inset-0 z-[2] cursor-pointer" />
+        <button type="button" aria-label={`Otwórz: ${game.title}`} onClick={onOpen} className="absolute inset-0 z-[2] cursor-pointer rounded-t-lg focus-visible:-outline-offset-2" />
       </div>
       <div className="flex flex-col gap-3 p-6">
         <h3 className="font-display text-xl leading-[26px] font-bold">{game.title}</h3>
-        <p className="text-[13px] leading-[18px] text-muted-foreground">{meta}</p>
+        <p className="text-[13px] leading-[18px] text-muted-foreground">{[genres, waiting].filter(Boolean).join(" · ")}</p>
         <Countdown to={game.releaseDate} compact />
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant={following ? "outline" : "primary"} aria-pressed={following} onClick={() => onFollow?.(!following)}>
-            {following ? <Check aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
-            {following ? "Obserwujesz" : "Obserwuj"}
-          </Button>
-          <ListButton value={list} onChange={onListChange} />
-        </div>
+        {actions}
         {friend && <FriendNotice {...friend} />}
       </div>
     </article>

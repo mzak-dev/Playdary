@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { Suspense, lazy, useRef, useState } from "react";
 import { cn } from "../lib/cn";
+import { scrollBehavior } from "../lib/motion-preference";
 import { Button } from "./button";
 import { Skeleton } from "./skeleton";
 
@@ -17,7 +18,7 @@ export function Gallery({ slides }: { slides: Slide[] }) {
 
   const goTo = (target: number) => {
     const el = track.current;
-    if (el) el.scrollTo({ left: target * el.clientWidth, behavior: "smooth" });
+    if (el) el.scrollTo({ left: target * el.clientWidth, behavior: scrollBehavior() });
   };
   const onScroll = () => {
     const el = track.current;
@@ -29,8 +30,8 @@ export function Gallery({ slides }: { slides: Slide[] }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative overflow-hidden rounded-xl bg-card">
-        <div ref={track} tabIndex={0} role="region" aria-label="Galeria grafik" onScroll={onScroll} className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none]">
+      <div className="relative overflow-hidden rounded-xl bg-card has-[[role=region]:focus-visible]:outline-2 has-[[role=region]:focus-visible]:outline-offset-3 has-[[role=region]:focus-visible]:outline-ring">
+        <div ref={track} tabIndex={0} role="region" aria-label="Galeria grafik" onScroll={onScroll} className="flex snap-x snap-mandatory overflow-x-auto outline-none [scrollbar-width:none] motion-safe:scroll-smooth">
           {slides.map((slide, i) => (
             <div key={i} role="group" aria-label={slide.alt} className="relative aspect-[16/10] w-full shrink-0 snap-center">
               <img src={slide.kind === "image" ? slide.src : slide.poster} alt={slide.alt} loading={i === 0 ? "eager" : "lazy"} className="size-full object-cover" />
@@ -52,7 +53,7 @@ export function Gallery({ slides }: { slides: Slide[] }) {
                   <Suspense fallback={<Skeleton className="size-full rounded-none" />}>
                     <TrailerPlayer videoId={slide.videoId} poster={slide.poster} />
                   </Suspense>
-                  <Button size="sm" variant="secondary" className="absolute top-3 right-3 z-10" onClick={() => setPlaying(null)}>
+                  <Button autoFocus size="sm" variant="secondary" className="absolute top-3 right-3 z-10" onClick={() => setPlaying(null)}>
                     Zamknij
                   </Button>
                 </div>

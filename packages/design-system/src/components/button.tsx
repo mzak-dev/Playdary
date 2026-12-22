@@ -14,7 +14,7 @@ const buttonVariants = cva(
         dark: "bg-highlight-foreground text-highlight hover:brightness-125",
       },
       size: {
-        sm: "h-8 px-3.5 text-[13px]",
+        sm: "h-8 px-3.5 text-[13px] pointer-coarse:h-11",
         md: "h-10 px-5 text-sm",
         lg: "h-12 px-7 text-[15px]",
       },

@@ -10,7 +10,7 @@ export function GameTile({ game, position, onOpen }: GameTileProps) {
   const year = game.releaseDate ? new Date(game.releaseDate).getFullYear() : null;
 
   return (
-    <div className="relative flex items-center gap-3 rounded-md p-2 transition-colors focus-within:bg-white/5 hover:bg-white/5">
+    <div className="relative flex items-center gap-3 rounded-md p-2 transition-colors focus-within:bg-foreground/5 hover:bg-foreground/5">
       <span className="w-[18px] shrink-0 text-center font-display text-[15px] font-extrabold text-muted-foreground">{position}</span>
       <span className="h-[59px] w-11 shrink-0 overflow-hidden rounded-sm bg-secondary">
         {game.cover && <img alt="" loading="lazy" src={igdbImage(game.cover, "t_cover_small")} className="size-full object-cover" />}
