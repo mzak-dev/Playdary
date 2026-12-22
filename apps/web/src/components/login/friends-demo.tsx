@@ -12,8 +12,8 @@ export function FriendsDemo({ games, scores, onScore }: FriendsDemoProps) {
     <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
       <ul className="flex min-w-0 flex-1 flex-col gap-3">
         {rated.map((game, i) => (
-          <li key={game.id} aria-label={game.title} className="flex items-center gap-3">
-            <CoverThumb game={game} className="w-12" />
+          <li key={game.id} aria-label={game.title} className="flex items-center gap-2 sm:gap-3">
+            <CoverThumb game={game} className="w-9 max-[359px]:hidden sm:w-12" />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate font-display text-sm leading-5 font-bold">{game.title}</span>
               <Rating value={scores[game.id] ?? 0} onChange={(score) => onScore(game.id, score)} />

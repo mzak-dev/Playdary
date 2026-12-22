@@ -53,7 +53,7 @@ export function LoginStage({ children, onSignUp }: { children: ReactNode; onSign
 
         <div className="pointer-events-auto w-full max-w-md self-center justify-self-center lg:col-start-2 lg:row-span-2 lg:row-start-1">{children}</div>
 
-        <section ref={demo} aria-label="Co zyskujesz z kontem" className="pointer-events-auto flex min-w-0 scroll-my-4 flex-col gap-5 rounded-lg bg-card p-5 shadow-pop ring-1 ring-border sm:p-6 lg:col-start-1">
+        <section ref={demo} aria-label="Co zyskujesz z kontem" className="pointer-events-auto flex min-w-0 scroll-my-4 flex-col gap-5 rounded-lg bg-card p-4 shadow-pop ring-1 ring-border sm:p-6 lg:col-start-1">
           <div className="flex flex-col items-start gap-4">
             <SegmentedControl label="Co zyskujesz z kontem" items={tabs} value={active} onChange={setTab} />
             <p className="text-[15px] leading-[22px]">{BENEFITS[active]}</p>
