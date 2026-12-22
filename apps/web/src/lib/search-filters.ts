@@ -1,12 +1,12 @@
 import type { Game, GameList } from "@playdary/design-system";
-import { GENRES, PERIODS, PLATFORMS, SCORES } from "./filters";
+import { GENRES, PERIODS, PLATFORMS, SCORES, readFilterSearch, writeFilterSearch, type FilterSearch } from "./filters";
 import { polishTags } from "./labels";
 
 export const SEARCH_SORTS = [
   { label: "Trafność", value: "relevance" },
   { label: "Ocena", value: "score" },
   { label: "Data premiery", value: "date" },
-  { label: "Popularność", value: "hype" },
+  { label: "Wyczekiwane", value: "hype" },
   { label: "Alfabetycznie", value: "alpha" },
 ] as const;
 
@@ -21,6 +21,15 @@ export type SearchFilters = {
 
 export const DEFAULT_SEARCH_FILTERS: SearchFilters = { platforms: [], genres: [], period: "any", minScore: 0, sort: "relevance", hideListed: false };
 
+export type SearchParams = FilterSearch & { q: string };
+
+export const readSearchFilters = (search: Record<string, unknown>): SearchFilters => ({
+  ...readFilterSearch(search),
+  sort: SEARCH_SORTS.find((s) => s.value === search.sort)?.value ?? "relevance",
+});
+
+export const writeSearchFilters = (filters: SearchFilters) => writeFilterSearch(filters, "relevance");
+
 export const searchFilterCount = (f: SearchFilters) => f.platforms.length + f.genres.length + (f.period !== "any" ? 1 : 0) + (f.minScore ? 1 : 0) + (f.hideListed ? 1 : 0);
 
 const YEAR = 365 * 86_400_000;
@@ -33,7 +42,7 @@ const matchesPeriod = (game: Game, period: SearchFilters["period"], now: number)
   return period === "year" ? year === new Date(now).getFullYear() : year < new Date(now).getFullYear();
 };
 
-const genreLabel = (genre: (typeof GENRES)[number]) => polishTags([genre.value])[0]!;
+export const genreLabel = (genre: (typeof GENRES)[number]) => polishTags([genre.value])[0]!;
 
 export const filterGames = (games: Game[], f: SearchFilters, lists: Record<number, GameList>, now = Date.now()) => {
   const platformValues = PLATFORMS.filter((p) => f.platforms.includes(p.label)).map((p) => p.value);

@@ -1,19 +1,29 @@
-import { ActivityItem, Avatar, Button, MatchMeter, MatchRing, Skeleton, StatTile, Switch, TextField } from "@playdary/design-system";
+import { ActivityItem, Avatar, Button, MatchMeter, MatchRing, Skeleton, StatTile, Switch, TextField, scrollBehavior } from "@playdary/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { relativeTime, useFriendAction, useFriendCards, useFriendDetail, type FriendCard } from "../../lib/friends";
+import { useEffect, useRef, useState } from "react";
+import { doneCount, relativeTime, useFriendAction, useFriendCards, useFriendDetail, type FriendCard } from "../../lib/friends";
+import { ratingsCount } from "../../lib/taste";
+import { LoadError } from "../load-error";
+import { RowSkeletons } from "./row-skeletons";
 import { Panel } from "../panel";
 
 const sinceLabel = (since: number) => new Date(since).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
 const statusLabel = (card: FriendCard) => (card.playing ? `Gra w ${card.playing.name}` : `Znajomi od ${sinceLabel(card.since)}`);
 
-export function FriendsTab({ userId }: { userId: string }) {
+type FriendsTabProps = { userId: string; friendId?: string; onSelect: (id?: string) => void };
+
+export function FriendsTab({ userId, friendId, onSelect }: FriendsTabProps) {
   const cards = useFriendCards();
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = cards.data?.find((card) => card.id === selectedId);
+  const lastOpened = useRef<string | undefined>(undefined);
+  const selected = cards.data?.find((card) => card.id === friendId);
 
-  if (selected) return <FriendDetail userId={userId} card={selected} onBack={() => setSelectedId(null)} />;
+  useEffect(() => {
+    if (friendId) lastOpened.current = friendId;
+    else if (lastOpened.current) document.getElementById(`friend-${lastOpened.current}`)?.focus();
+  }, [friendId]);
+
+  if (selected) return <FriendDetail key={selected.id} userId={userId} card={selected} onBack={() => onSelect()} />;
 
   const needle = query.trim().toLowerCase();
   const visible = (cards.data ?? []).filter((card) => card.username.toLowerCase().includes(needle));
@@ -23,9 +33,9 @@ export function FriendsTab({ userId }: { userId: string }) {
       <div className="max-w-md">
         <TextField label="Szukaj wśród znajomych" type="search" autoComplete="off" placeholder="Nazwa użytkownika" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
-      {cards.error && <p role="alert" className="text-sm font-medium text-destructive">Nie udało się wczytać znajomych: {cards.error.message}</p>}
+      {cards.isError && <LoadError text="Nie udało się wczytać znajomych." onRetry={() => cards.refetch()} />}
       {cards.isPending && (
-        <div aria-hidden className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div aria-hidden className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-[156px] rounded-lg" />
           ))}
@@ -34,9 +44,9 @@ export function FriendsTab({ userId }: { userId: string }) {
       {cards.data && visible.length === 0 && (
         <p className="text-muted-foreground">{cards.data.length === 0 ? "Nie masz jeszcze znajomych. Dodaj kogoś w zakładce Dodaj." : "Brak znajomych pasujących do wyszukiwania."}</p>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {visible.map((card) => (
-          <button key={card.id} type="button" aria-label={`Profil znajomego: ${card.username}`} onClick={() => setSelectedId(card.id)} className="flex flex-col gap-4 rounded-lg border border-transparent bg-secondary p-5 text-left transition duration-200 hover:-translate-y-[3px] hover:border-primary focus-visible:border-primary motion-reduce:transition-none">
+          <button key={card.id} id={`friend-${card.id}`} type="button" onClick={() => onSelect(card.id)} className="flex min-w-0 flex-col gap-4 rounded-lg border border-transparent bg-secondary p-5 text-left transition duration-200 hover:-translate-y-[3px] hover:border-primary focus-visible:border-primary motion-reduce:transition-none">
             <span className="flex items-center gap-3.5">
               <Avatar name={card.username} status={card.playing ? "playing" : undefined} />
               <span className="flex min-w-0 flex-col">
@@ -46,7 +56,7 @@ export function FriendsTab({ userId }: { userId: string }) {
             </span>
             <MatchMeter value={card.match} />
             <span className="text-[13px] leading-[18px] text-muted-foreground">
-              {card.done === null ? "Lista ukryta" : `${card.done} ukończonych · ${card.rated ?? 0} ocen`}
+              {card.done === null ? "Lista ukryta" : `${doneCount(card.done)} · ${ratingsCount(card.rated ?? 0)}`}
             </span>
           </button>
         ))}
@@ -64,10 +74,22 @@ function FriendDetail({ userId, card, onBack }: DetailProps) {
   const [confirming, setConfirming] = useState(false);
   const openGame = (gameId: number) => navigate({ to: "/games/$gameId", params: { gameId: String(gameId) } });
 
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.closest("[data-friend-detail]")?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+  }, []);
+
+  const cancelRemoval = () => {
+    setConfirming(false);
+    requestAnimationFrame(() => document.getElementById("remove-friend")?.focus());
+  };
+
   const remove = () => action.mutate({ kind: "end", otherId: card.id }, { onSuccess: onBack });
 
   return (
-    <div className="flex flex-col gap-8">
+    <div data-friend-detail className="flex scroll-mt-28 flex-col gap-8">
       <div>
         <Button variant="ghost" size="sm" onClick={onBack}>
           ← Wszyscy znajomi
@@ -75,10 +97,10 @@ function FriendDetail({ userId, card, onBack }: DetailProps) {
       </div>
       <div className="flex flex-wrap items-center gap-x-7 gap-y-5">
         <Avatar name={card.username} size="lg" status={card.playing ? "playing" : undefined} />
-        <div className="flex flex-col gap-1">
-          <h2 className="font-display text-[32px] leading-[38px] font-extrabold tracking-tight">{card.username}</h2>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 ref={heading} tabIndex={-1} className="wrap-anywhere outline-none font-display text-[32px] leading-[38px] font-extrabold tracking-tight">{card.username}</h2>
           <span className="text-[15px] leading-[22px] font-medium">{statusLabel(card)}</span>
-          <span className="text-[13px] leading-[18px] text-muted-foreground">Znajomi od {sinceLabel(card.since)}</span>
+          {card.playing && <span className="text-[13px] leading-[18px] text-muted-foreground">Znajomi od {sinceLabel(card.since)}</span>}
         </div>
         <div className="sm:ml-auto">
           <MatchRing value={card.match} />
@@ -91,10 +113,11 @@ function FriendDetail({ userId, card, onBack }: DetailProps) {
         <StatTile value={String(detail.data?.common.length ?? "–")} label="Wspólne gry" />
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="flex min-w-0 flex-col gap-3">
           <h3 className="font-display text-xl leading-[26px] font-bold">Ostatnia aktywność</h3>
-          {detail.error && <p role="alert" className="text-sm font-medium text-destructive">Nie udało się wczytać aktywności: {detail.error.message}</p>}
+          {detail.isError && <LoadError text="Nie udało się wczytać aktywności." onRetry={() => detail.refetch()} />}
+          {detail.isPending && <RowSkeletons />}
           {detail.data?.events.length === 0 && <p className="text-muted-foreground">Brak aktywności do pokazania.</p>}
           <div className="flex flex-col gap-0.5">
             {detail.data?.events.map((event) => (
@@ -111,8 +134,9 @@ function FriendDetail({ userId, card, onBack }: DetailProps) {
           </div>
         </section>
 
-        <aside className="flex flex-col gap-4">
+        <aside className="flex min-w-0 flex-col gap-4">
           <Panel title="Wspólne gry">
+            {detail.isPending && <Skeleton aria-hidden className="h-8 rounded-full" />}
             {detail.data?.common.length === 0 && <p className="text-sm text-muted-foreground">Jeszcze nie macie wspólnych gier na listach.</p>}
             <div className="flex flex-wrap gap-2">
               {detail.data?.common.map((game) => (
@@ -137,19 +161,18 @@ function FriendDetail({ userId, card, onBack }: DetailProps) {
                   <Button size="sm" onClick={remove} disabled={action.isPending}>
                     Tak, usuń
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+                  <Button autoFocus variant="ghost" size="sm" onClick={cancelRemoval}>
                     Anuluj
                   </Button>
                 </div>
               </div>
             ) : (
               <div>
-                <Button variant="secondary" onClick={() => setConfirming(true)}>
+                <Button id="remove-friend" variant="secondary" onClick={() => setConfirming(true)}>
                   Usuń ze znajomych
                 </Button>
               </div>
             )}
-            {action.error && <p role="alert" className="text-sm font-medium text-destructive">{action.error.message}</p>}
           </Panel>
         </aside>
       </div>

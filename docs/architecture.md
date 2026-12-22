@@ -26,10 +26,19 @@
 ## Auth
 
 - E-mail and password through Supabase Auth; the username is sent as signup metadata and the `handle_new_user` trigger copies it into `profiles`.
-- Routes: `/login` redirects signed-in users to `/`; `/` requires a session via `beforeLoad`.
+- Every route except `/login` and `/reset-password` requires a session (`requireSession`). Without one it goes to `/login?redirect=<path>`; only in-app paths are accepted. For OAuth and mailed links the path waits in `localStorage` for up to a day.
+- `lib/auth-callback.ts` reads the callback URL before the Supabase client consumes it: errors become Polish messages, `type=recovery` opens `/reset-password`.
+- `lib/auth-errors.ts` maps Supabase error codes to Polish; unknown errors get a general message, never the raw text.
+- Usernames are trimmed and unique regardless of letter case; `username_taken` lets the sign-up form check before submitting.
 - Supabase dashboard, Authentication, URL Configuration: Site URL `https://mzak-dev.github.io/Playdary/`, redirect URLs also `http://localhost:5173/**`.
 - "Confirm email" is on by default: a new account must click the mailed link before signing in. The built-in mailer is rate-limited (a few mails per hour); switch to custom SMTP or disable confirmation for development.
 - Local variables live in `apps/web/.env.local` (gitignored).
+
+## Client data
+
+- `set_list` moves a game between lists in one transaction, so a failed call leaves it where it was.
+- A failed mutation rolls back and shows a toast from the global `MutationCache`; set `meta.silent` when the form shows its own error.
+- Filters of `/` and `/search`, the open friend and the profile section live in the URL, so Back and refresh keep them.
 
 ## Pages specifics
 

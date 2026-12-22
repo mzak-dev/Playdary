@@ -25,11 +25,11 @@ export function ActivityItem({ name, when, kind, score, game, onOpen }: Activity
   const { label, style } = KINDS[kind];
 
   return (
-    <button type="button" onClick={onOpen} aria-label={`${name}: ${label} ${game.title}`} className="flex w-full items-center gap-3.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-secondary focus-visible:bg-secondary">
+    <button type="button" onClick={onOpen} aria-label={`${name}, ${when}: ${kind === "rated" && score ? `Ocena ${score}/10` : label}, ${game.title}`} className="flex w-full items-center gap-3.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-secondary focus-visible:bg-secondary">
       <Avatar name={name} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex flex-wrap items-baseline gap-x-2">
-          <strong className="text-[15px] leading-[22px] font-bold">{name}</strong>
+          <strong className="min-w-0 text-[15px] leading-[22px] font-bold wrap-anywhere">{name}</strong>
           <span className="text-[13px] leading-[18px] text-muted-foreground">{when}</span>
         </span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5">
@@ -37,7 +37,7 @@ export function ActivityItem({ name, when, kind, score, game, onOpen }: Activity
           <span className="font-medium">{game.title}</span>
         </span>
       </span>
-      <GameCover thumb title={game.title} cover={game.cover} />
+      <GameCover thumb decorative title={game.title} cover={game.cover} />
     </button>
   );
 }

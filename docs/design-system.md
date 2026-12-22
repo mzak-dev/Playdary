@@ -42,3 +42,5 @@ Source: the Plogamer design system artifact. Tokens live in `packages/design-sys
 - `motion` (Framer Motion) drives the staggered menu, `BlurText` and `Reveal`; anime.js stays for `CountUp` and gallery.
 - shadcn components live in `packages/design-system/src/components/ui` (`components.json` there); `Sheet` hosts the mobile search filters and needs `tw-animate-css`.
 - `BlurText` is adapted from React Bits.
+- Auto-advancing components share `useAutoplay` (one pause choice for all, kept until reload) and stop off screen and under `prefers-reduced-motion`.
+- `showToast(text, tone)` with one `Toaster` in the root route reports results that have no place on the page.

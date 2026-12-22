@@ -1,20 +1,21 @@
-import { BlurText, Button, Chip, GameCard, GameCardSkeleton, PageHero, Reveal, SegmentedControl, SelectField, Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, Switch } from "@playdary/design-system";
+import { BlurText, Button, Chip, GameCard, GameCardSkeleton, PageHero, Reveal, SegmentedControl, SelectField, Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Switch } from "@playdary/design-system";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { SlidersHorizontal, X } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AppShell } from "../components/app-shell";
 import { GameEmptyState } from "../components/game-empty-state";
+import { LoadError } from "../components/load-error";
 import { requireSession } from "../lib/auth";
 import { GENRES, PERIODS, PLATFORMS, SCORES } from "../lib/filters";
-import { gamesCount } from "../lib/format";
+import { gamesCount, gamesLabel } from "../lib/format";
 import { useFollows, useFriends, useSearchResults, useToggleFollow } from "../lib/games";
 import { useOverlayCards } from "../lib/overlay-cards-setting";
 import { useSetList, useUserLists } from "../lib/library";
-import { DEFAULT_SEARCH_FILTERS, SEARCH_SORTS, facetCounts, filterGames, searchFilterCount, type SearchFilters } from "../lib/search-filters";
+import { DEFAULT_SEARCH_FILTERS, SEARCH_SORTS, facetCounts, filterGames, readSearchFilters, searchFilterCount, writeSearchFilters, type SearchFilters, type SearchParams } from "../lib/search-filters";
 
 export const Route = createFileRoute("/search")({
-  beforeLoad: async () => ({ session: await requireSession() }),
-  validateSearch: (search: Record<string, unknown>): { q: string } => ({ q: typeof search.q === "string" ? search.q : "" }),
+  beforeLoad: async ({ location }) => ({ session: await requireSession(location) }),
+  validateSearch: (search: Record<string, unknown>): SearchParams => ({ q: search.q === undefined ? "" : String(search.q), ...writeSearchFilters(readSearchFilters(search)) }),
   component: SearchPage,
 });
 
@@ -22,7 +23,8 @@ const toggle = (list: string[], item: string) => (list.includes(item) ? list.fil
 
 function SearchPage() {
   const { session } = Route.useRouteContext();
-  const { q } = Route.useSearch();
+  const params = Route.useSearch();
+  const { q } = params;
   const navigate = useNavigate({ from: Route.fullPath });
   const userId = session.user.id;
   const query = q.trim();
@@ -33,10 +35,13 @@ function SearchPage() {
   const setList = useSetList(userId);
   const [overlay] = useOverlayCards();
   const [draft, setDraft] = useState(q);
-  const [filters, setFilters] = useState<SearchFilters>(DEFAULT_SEARCH_FILTERS);
+  const filters = useMemo(() => readSearchFilters(params), [params]);
+  const setFilters = (next: SearchFilters) => navigate({ search: { q, ...writeSearchFilters(next) }, replace: true, resetScroll: false });
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const found = results.data;
+  useEffect(() => setDraft(q), [q]);
+
+  const found = query.length > 1 ? results.data : undefined;
   const visible = useMemo(() => filterGames(found ?? [], filters, lists.data ?? {}), [found, filters, lists.data]);
   const facets = useMemo(() => facetCounts(found ?? []), [found]);
   const friends = useFriends(useMemo(() => visible.map((g) => g.id).sort((a, b) => a - b), [visible])).data;
@@ -44,7 +49,7 @@ function SearchPage() {
   const set = (patch: Partial<SearchFilters>) => setFilters({ ...filters, ...patch });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (draft.trim()) navigate({ search: { q: draft.trim() } });
+    if (draft.trim()) navigate({ search: { ...params, q: draft.trim() } });
   };
 
   const pills = [
@@ -67,41 +72,43 @@ function SearchPage() {
       </div>
       <Group label="Platforma">
         {facets.platforms.map(({ label, count }) => (
-          <Chip key={label} pressed={filters.platforms.includes(label)} className={count === 0 ? "opacity-40" : ""} onClick={() => set({ platforms: toggle(filters.platforms, label) })}>
+          <Chip key={label} pressed={filters.platforms.includes(label)} className={found && count === 0 ? "border-dashed text-muted-foreground" : ""} onClick={() => set({ platforms: toggle(filters.platforms, label) })}>
             {label}
-            <span className="ml-1.5 text-[11px] opacity-60">{count}</span>
+            {found && <span className="ml-1.5 text-[11px]">{count}</span>}
           </Chip>
         ))}
       </Group>
       <Group label="Gatunek">
         {facets.genres.map(({ label, count }) => (
-          <Chip key={label} pressed={filters.genres.includes(label)} className={count === 0 ? "opacity-40" : ""} onClick={() => set({ genres: toggle(filters.genres, label) })}>
+          <Chip key={label} pressed={filters.genres.includes(label)} className={found && count === 0 ? "border-dashed text-muted-foreground" : ""} onClick={() => set({ genres: toggle(filters.genres, label) })}>
             {label}
-            <span className="ml-1.5 text-[11px] opacity-60">{count}</span>
+            {found && <span className="ml-1.5 text-[11px]">{count}</span>}
           </Chip>
         ))}
       </Group>
       <Group label="Premiera">
-        <SegmentedControl label="Okres premiery" items={PERIODS.map((p) => p.label)} value={PERIODS.find((p) => p.value === filters.period)!.label} onChange={(label) => set({ period: PERIODS.find((p) => p.label === label)?.value ?? "any" })} />
+        <SegmentedControl wrap label="Okres premiery" items={PERIODS.map((p) => p.label)} value={PERIODS.find((p) => p.value === filters.period)!.label} onChange={(label) => set({ period: PERIODS.find((p) => p.label === label)?.value ?? "any" })} />
       </Group>
       <Group label="Minimalna ocena">
-        <SegmentedControl label="Minimalna ocena" items={SCORES.map((s) => s.label)} value={SCORES.find((s) => s.value === filters.minScore)!.label} onChange={(label) => set({ minScore: SCORES.find((s) => s.label === label)?.value ?? 0 })} />
+        <SegmentedControl wrap label="Minimalna ocena" items={SCORES.map((s) => s.label)} value={SCORES.find((s) => s.value === filters.minScore)!.label} onChange={(label) => set({ minScore: SCORES.find((s) => s.label === label)?.value ?? 0 })} />
       </Group>
-      <span className="inline-flex items-center gap-2.5 text-sm leading-5 font-medium">
+      <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm leading-5 font-medium">
         <Switch label="Ukryj gry z moich list" checked={filters.hideListed} onChange={(hideListed) => set({ hideListed })} />
         Ukryj gry z moich list
-      </span>
+      </label>
     </>
   );
 
   return (
-    <AppShell session={session}>
+    <AppShell session={session} title={query ? `Wyniki dla „${query}”` : "Wyszukiwanie"} active="">
       <PageHero className="pb-[104px]">
         <span className="text-xs leading-4 font-bold tracking-wider text-primary uppercase">Wyszukiwanie</span>
         <h1 className="font-display text-[clamp(30px,7vw,52px)] leading-[1.05] font-extrabold tracking-tight [overflow-wrap:anywhere]"><BlurText key={query} text={query ? `Wyniki dla „${query}”` : "Szukaj gier"} /></h1>
         <form onSubmit={submit} role="search" className="flex h-[52px] max-w-[680px] items-center gap-3 rounded-full bg-secondary/80 pr-1.5 pl-5 ring-1 ring-white/10 backdrop-blur-lg focus-within:ring-2 focus-within:ring-primary sm:h-[58px]">
           <input
+            id="search-input"
             type="search"
+            autoFocus={!q}
             value={draft}
             autoComplete="off"
             enterKeyHint="search"
@@ -117,11 +124,11 @@ function SearchPage() {
       </PageHero>
 
       <div className="relative z-[3] -mt-[72px] min-h-[55vh] rounded-t-xl border border-b-0 border-white/5 bg-card/90 px-4 pt-10 pb-18 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_-24px_60px_rgba(0,0,0,0.35)] sm:bg-card/70 sm:px-8 sm:backdrop-blur-xl">
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
-          <aside aria-label="Filtry wyszukiwania" className="sticky top-24 hidden flex-col gap-6 rounded-xl bg-card p-5 ring-1 ring-white/5 lg:flex">
+          <aside aria-label="Filtry wyszukiwania" className="sticky top-24 hidden max-h-[calc(100vh-7rem)] flex-col overflow-y-auto overscroll-contain gap-6 rounded-xl bg-card p-5 ring-1 ring-white/5 lg:flex">
             {filterBody}
           </aside>
-          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
             <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-3xl px-5 pt-5 lg:hidden">
               <SheetHeader className="p-0">
                 <SheetTitle className="font-display text-xl">Filtry</SheetTitle>
@@ -130,19 +137,20 @@ function SearchPage() {
               <div className="flex flex-col gap-6">{filterBody}</div>
               <SheetFooter className="sticky bottom-0 -mx-5 bg-gradient-to-t from-background from-75% to-transparent px-5 pb-5">
                 <Button className="w-full justify-center" onClick={() => setSheetOpen(false)}>
-                  Pokaż {gamesCount(visible.length)}
+                  Pokaż {found ? gamesCount(visible.length) : "wyniki"}
                 </Button>
               </SheetFooter>
             </SheetContent>
-          </Sheet>
-          <section aria-live="polite" className="flex min-w-0 flex-col gap-5">
+          <section className="flex min-w-0 flex-col gap-5">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-              <Button variant="outline" size="sm" aria-expanded={sheetOpen} className="lg:hidden" onClick={() => setSheetOpen(true)}>
-                <SlidersHorizontal aria-hidden className="size-4" />
-                Filtry{activeCount > 0 && ` (${activeCount})`}
-              </Button>
-              <span className="text-[15px] leading-[22px] text-muted-foreground">
-                <b className="font-display text-lg font-extrabold text-foreground">{found ? visible.length.toLocaleString("pl-PL") : "–"}</b> {found ? gamesCount(visible.length).split(" ")[1] : "gier"}
+              <SheetTrigger asChild>
+                <Button variant="outline" size="sm" className="lg:hidden">
+                  <SlidersHorizontal aria-hidden className="size-4" />
+                  Filtry{activeCount > 0 && ` (${activeCount})`}
+                </Button>
+              </SheetTrigger>
+              <span aria-live="polite" className="text-[15px] leading-[22px] text-muted-foreground">
+                <b className="font-display text-lg font-extrabold text-foreground">{found ? visible.length.toLocaleString("pl-PL") : "–"}</b> {gamesLabel(found ? visible.length : 0)}
               </span>
               <label className="ml-auto inline-flex items-center gap-2.5 text-[13px] leading-[18px] font-semibold text-muted-foreground">
                 <span className="max-sm:hidden">Sortuj</span>
@@ -165,7 +173,7 @@ function SearchPage() {
                 ))}
               </div>
             )}
-            {results.error && <p role="alert" className="text-sm font-medium text-destructive">Nie udało się wyszukać gier: {results.error.message}</p>}
+            {results.isError && <LoadError text="Nie udało się wyszukać gier." onRetry={() => results.refetch()} />}
             {query.length < 2 && <GameEmptyState label="Wyszukiwanie" title="Wpisz nazwę gry" text="Wpisz co najmniej dwa znaki i zatwierdź Enterem, żeby zobaczyć wszystkie wyniki." />}
             {found && visible.length === 0 && (
               <GameEmptyState
@@ -175,7 +183,7 @@ function SearchPage() {
                 action={found.length > 0 ? <Button onClick={() => setFilters(DEFAULT_SEARCH_FILTERS)}>Wyczyść filtry</Button> : undefined}
               />
             )}
-            <div aria-busy={results.isFetching} className={`grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-6 transition-opacity ${results.isPlaceholderData ? "opacity-60" : ""}`}>
+            <div aria-busy={results.isFetching} className={`grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-6 transition-opacity ${results.isPlaceholderData ? "opacity-60" : ""}`}>
               {query.length > 1 && results.isPending && Array.from({ length: 6 }, (_, i) => <GameCardSkeleton key={i} overlay={overlay} />)}
               {visible.map((game, i) => (
                 <Reveal key={game.id} index={i % 6} className="flex">
@@ -195,6 +203,7 @@ function SearchPage() {
             </div>
           </section>
         </div>
+        </Sheet>
       </div>
     </AppShell>
   );

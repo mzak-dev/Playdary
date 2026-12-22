@@ -1,17 +1,33 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import { NO_RELEASE_DATE } from "../lib/release-label";
+
+const SECOND = 1000;
+const MINUTE = 60_000;
+
+const listeners = new Set<() => void>();
+let timer: ReturnType<typeof setInterval> | undefined;
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  timer ??= setInterval(() => listeners.forEach((notify) => notify()), SECOND);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size > 0) return;
+    clearInterval(timer);
+    timer = undefined;
+  };
+};
+
+const roundedNow = (step: number) => Math.floor(Date.now() / step) * step;
+const currentSecond = () => roundedNow(SECOND);
+const currentMinute = () => roundedNow(MINUTE);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function Countdown({ to, compact = false }: { to: number | null; compact?: boolean }) {
-  const [now, setNow] = useState(Date.now);
+  const now = useSyncExternalStore(subscribe, compact ? currentMinute : currentSecond);
 
-  useEffect(() => {
-    if (!to) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [to]);
-
-  if (!to) return <span className="text-[13px] text-muted-foreground">Data premiery: TBA</span>;
+  if (!to) return <span className="text-[13px] text-muted-foreground">{NO_RELEASE_DATE}</span>;
   const diff = to - now;
   if (diff <= 0) return <span className="text-sm font-bold text-success">Już dostępna</span>;
 
@@ -23,7 +39,7 @@ export function Countdown({ to, compact = false }: { to: number | null; compact?
   if (compact) {
     return (
       <span role="timer" className="font-display text-sm font-bold text-primary tabular-nums">
-        {days} d {pad(hours)} h {pad(minutes)} m
+        {days} d {pad(hours)} h {pad(minutes)} min
       </span>
     );
   }
@@ -36,10 +52,10 @@ export function Countdown({ to, compact = false }: { to: number | null; compact?
   ] as const;
 
   return (
-    <div role="timer" className="inline-flex gap-2">
+    <div role="timer" className="inline-flex max-w-full gap-1.5 sm:gap-2">
       {segments.map(([value, unit]) => (
-        <div key={unit} className="flex min-w-14 flex-col items-center rounded-md bg-secondary px-1.5 py-2">
-          <span className="font-display text-[28px] leading-7 font-bold tabular-nums">{value}</span>
+        <div key={unit} className="flex min-w-13 flex-col items-center rounded-md bg-secondary px-1.5 py-2 sm:min-w-14">
+          <span className="font-display text-xl leading-7 font-bold tabular-nums sm:text-[28px]">{value}</span>
           <span className="mt-1 text-[11px] tracking-wider text-muted-foreground uppercase">{unit}</span>
         </div>
       ))}

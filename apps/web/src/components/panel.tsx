@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -9,4 +9,4 @@ export function Panel({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-export const SectionHeading = ({ children }: { children: ReactNode }) => <h2 className="font-display text-[28px] leading-[34px] font-bold tracking-tight">{children}</h2>;
+export const SectionHeading = ({ children, ...props }: ComponentProps<"h2">) => <h2 {...props} className="outline-none font-display text-[28px] leading-[34px] font-bold tracking-tight">{children}</h2>;

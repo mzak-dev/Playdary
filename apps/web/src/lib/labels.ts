@@ -87,6 +87,42 @@ export const RELEASE_STATUSES: Record<string, string> = {
   Delisted: "Wycofana",
 };
 
+export const LANGUAGES: Record<string, string> = {
+  Arabic: "Arabski",
+  Bulgarian: "Bułgarski",
+  "Chinese (Simplified)": "Chiński (uproszczony)",
+  "Chinese (Traditional)": "Chiński (tradycyjny)",
+  Czech: "Czeski",
+  Danish: "Duński",
+  Dutch: "Niderlandzki",
+  English: "Angielski",
+  "English (UK)": "Angielski (Wielka Brytania)",
+  Finnish: "Fiński",
+  French: "Francuski",
+  German: "Niemiecki",
+  Greek: "Grecki",
+  Hebrew: "Hebrajski",
+  Hungarian: "Węgierski",
+  Indonesian: "Indonezyjski",
+  Italian: "Włoski",
+  Japanese: "Japoński",
+  Korean: "Koreański",
+  Malay: "Malajski",
+  Norwegian: "Norweski",
+  Polish: "Polski",
+  "Portuguese (Brazil)": "Portugalski (Brazylia)",
+  "Portuguese (Portugal)": "Portugalski (Portugalia)",
+  Romanian: "Rumuński",
+  Russian: "Rosyjski",
+  "Spanish (Mexico)": "Hiszpański (Meksyk)",
+  "Spanish (Spain)": "Hiszpański (Hiszpania)",
+  Swedish: "Szwedzki",
+  Thai: "Tajski",
+  Turkish: "Turecki",
+  Ukrainian: "Ukraiński",
+  Vietnamese: "Wietnamski",
+};
+
 export const tr = (value: string) => PL[value] ?? value;
 
 const AGE_DESCRIPTORS: Record<string, string> = {

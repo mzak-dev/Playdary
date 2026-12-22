@@ -1,68 +1,104 @@
 import { Button, SegmentedControl, TextField } from "@playdary/design-system";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { redirectIfSignedIn } from "../lib/auth";
+import { APP_URL, inAppPath, rememberReturnPath, toLocation } from "../lib/auth";
+import { takeCallbackError } from "../lib/auth-callback";
+import { authErrorText } from "../lib/auth-errors";
+import { useDocumentTitle } from "../lib/document-title";
 import { supabase } from "../lib/supabase";
 
-export const Route = createFileRoute("/login")({ beforeLoad: redirectIfSignedIn, component: Login });
+export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({ redirect: inAppPath(search.redirect) }),
+  beforeLoad: async ({ search }) => {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) throw redirect(toLocation(search.redirect));
+  },
+  component: Login,
+});
 
 const MODES = ["Zaloguj się", "Załóż konto"] as const;
 type Mode = (typeof MODES)[number];
 
-const errorText = (message: string) => (message.toLowerCase().includes("invalid login") ? "Nieprawidłowy e-mail lub hasło." : message);
+let callbackError: string | null = null;
+const readCallbackError = () => (callbackError ??= takeCallbackError());
 
 function Login() {
   const navigate = useNavigate();
+  const returnPath = Route.useSearch().redirect;
   const [mode, setMode] = useState<Mode>("Zaloguj się");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(readCallbackError);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const signingUp = mode === "Załóż konto";
+  useDocumentTitle(mode);
+
+  const clearMessages = () => {
+    callbackError = null;
+    setError(null);
+    setNotice(null);
+  };
+
+  const signUp = async () => {
+    const name = username.trim();
+    if (name.length < 3) return setError("Nazwa użytkownika musi mieć od 3 do 32 znaków.");
+    const taken = await supabase.rpc("username_taken", { name });
+    if (taken.data === true) return setError("Ta nazwa użytkownika jest już zajęta.");
+
+    rememberReturnPath(returnPath);
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username: name }, emailRedirectTo: APP_URL } });
+    if (error) return setError(authErrorText(error));
+    if (data.session) return navigate(toLocation(returnPath));
+    setNotice("Sprawdź skrzynkę i potwierdź adres e-mail, a potem się zaloguj.");
+  };
+
+  const signIn = async () => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) return setError(authErrorText(error));
+    rememberReturnPath(undefined);
+    return navigate(toLocation(returnPath));
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setError(null);
-    setNotice(null);
-
-    const result = signingUp
-      ? await supabase.auth.signUp({
-          email,
-          password,
-          options: { data: { username }, emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
-        })
-      : await supabase.auth.signInWithPassword({ email, password });
-
+    clearMessages();
+    await (signingUp ? signUp() : signIn());
     setBusy(false);
-    if (result.error) return setError(errorText(result.error.message));
-    if (result.data.session) return navigate({ to: "/" });
-    setNotice("Sprawdź skrzynkę i potwierdź adres e-mail, a potem się zaloguj.");
   };
 
   const signInWith = async (provider: "google" | "discord") => {
-    setError(null);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
-    });
-    if (error) setError(error.message);
+    clearMessages();
+    rememberReturnPath(returnPath);
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: APP_URL } });
+    if (error) setError(authErrorText(error));
+  };
+
+  const resetPassword = async () => {
+    clearMessages();
+    if (!email.trim()) return setError("Wpisz swój adres e-mail, a wyślemy link do zmiany hasła.");
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: APP_URL });
+    setBusy(false);
+    if (error) return setError(authErrorText(error));
+    setNotice("Jeśli konto z tym adresem istnieje, wysłaliśmy link do zmiany hasła.");
   };
 
   return (
     <main className="grid min-h-screen place-items-center px-4">
       <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-5 rounded-lg bg-card p-8">
         <h1 className="font-display text-4xl leading-[44px] font-extrabold tracking-tight">Playdary</h1>
-        <SegmentedControl label="Tryb" items={MODES} value={mode} onChange={setMode} />
-        <TextField label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <SegmentedControl label="Tryb" items={MODES} value={mode} onChange={(next) => { setMode(next); clearMessages(); }} />
+        <TextField label="E-mail" type="email" name="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         {signingUp && (
-          <TextField label="Nazwa użytkownika" autoComplete="username" required minLength={3} maxLength={32} value={username} onChange={(e) => setUsername(e.target.value)} />
+          <TextField label="Nazwa użytkownika" name="nickname" autoComplete="nickname" required minLength={3} maxLength={32} value={username} onChange={(e) => setUsername(e.target.value)} />
         )}
         <TextField
           label="Hasło"
           type="password"
+          name="password"
           autoComplete={signingUp ? "new-password" : "current-password"}
           required
           minLength={6}
@@ -74,6 +110,11 @@ function Login() {
         <Button type="submit" size="lg" disabled={busy}>
           {signingUp ? "Załóż konto" : "Zaloguj się"}
         </Button>
+        {!signingUp && (
+          <Button variant="ghost" size="sm" className="self-center" disabled={busy} onClick={resetPassword}>
+            Nie pamiętasz hasła?
+          </Button>
+        )}
         <div className="flex gap-3">
           <Button type="button" variant="outline" className="flex-1" onClick={() => signInWith("google")}>Google</Button>
           <Button type="button" variant="outline" className="flex-1" onClick={() => signInWith("discord")}>Discord</Button>

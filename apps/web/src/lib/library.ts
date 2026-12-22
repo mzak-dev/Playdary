@@ -1,6 +1,6 @@
 import type { Game, GameList } from "@playdary/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GAME_COLUMNS, toGame, type GameRow } from "./games";
+import { GAME_COLUMNS, isGameId, toGame, type GameRow } from "./games";
 import { supabase } from "./supabase";
 
 type ListsByGame = Record<number, GameList>;
@@ -35,14 +35,8 @@ export function useSetList(userId: string) {
 
   return useMutation({
     mutationFn: async ({ gameId, list }: { gameId: number; list: GameList | null }) => {
-      const cleared = await supabase.from("list_items").delete().eq("game_id", gameId);
-      if (cleared.error) throw new Error(cleared.error.message);
-      if (!list) return;
-
-      const target = await supabase.from("lists").upsert({ user_id: userId, name: list }, { onConflict: "user_id,name" }).select("id").single();
-      if (target.error) throw new Error(target.error.message);
-      const added = await supabase.from("list_items").insert({ list_id: target.data.id, game_id: gameId });
-      if (added.error) throw new Error(added.error.message);
+      const { error } = await supabase.rpc("set_list", { p_game_id: gameId, p_list: list });
+      if (error) throw new Error(error.message);
     },
     onMutate: async ({ gameId, list }) => {
       await client.cancelQueries({ queryKey: key });
@@ -54,13 +48,14 @@ export function useSetList(userId: string) {
       return { previous };
     },
     onError: (_error, _vars, context) => client.setQueryData(key, context?.previous),
-    onSettled: () => Promise.all([client.invalidateQueries({ queryKey: key }), client.invalidateQueries({ queryKey: ["lists-games", userId] })]),
+    onSettled: () => Promise.all([key, ["lists-games", userId], ["games", "browse"], ["profile-stats", userId]].map((queryKey) => client.invalidateQueries({ queryKey }))),
   });
 }
 
 export const useMyRating = (userId: string, gameId: number) =>
   useQuery({
     queryKey: ["rating", userId, gameId],
+    enabled: isGameId(gameId),
     queryFn: async () => {
       const { data, error } = await supabase.from("ratings").select("score").eq("user_id", userId).eq("game_id", gameId).maybeSingle();
       if (error) throw new Error(error.message);
@@ -86,6 +81,6 @@ export function useSetRating(userId: string, gameId: number) {
       return { previous };
     },
     onError: (_error, _score, context) => client.setQueryData(key, context?.previous),
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
+    onSettled: () => Promise.all([key, ["rated-games", userId], ["profile-stats", userId]].map((queryKey) => client.invalidateQueries({ queryKey }))),
   });
 }

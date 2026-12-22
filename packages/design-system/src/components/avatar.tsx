@@ -17,9 +17,9 @@ export function Avatar({ name, size = "md", status, className }: AvatarProps) {
   if (!status) return circle;
 
   return (
-    <span aria-hidden className={cn("relative inline-flex shrink-0", className)}>
+    <span aria-hidden className={cn("relative inline-flex shrink-0 rounded-full", className)}>
       {circle}
-      <i className="absolute right-0 bottom-0 size-3 rounded-full bg-success ring-2 ring-card" />
+      <i className={cn("absolute z-[1] rounded-full bg-success ring-2 ring-card", size === "lg" ? "right-1.5 bottom-1.5 size-4" : "right-0 bottom-0 size-3")} />
     </span>
   );
 }

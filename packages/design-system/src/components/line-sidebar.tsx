@@ -142,6 +142,11 @@ const LineSidebar = ({
     startLoop();
   }, [startLoop]);
 
+  const setTarget = (index: number, value: number) => {
+    targetsRef.current[index] = value;
+    startLoop();
+  };
+
   const handleClick = useCallback(
     (index: number, label: string) => {
       setActiveIndex(index);
@@ -176,6 +181,7 @@ const LineSidebar = ({
 
   return (
     <nav
+      aria-label="Sekcje strony"
       className={`relative flex justify-start${showMarker ? ' [padding-left:calc(var(--marker-length)+var(--marker-gap))]' : ''}${className ? ` ${className}` : ''}`}
       style={
         {
@@ -204,9 +210,7 @@ const LineSidebar = ({
             ref={el => {
               itemRefs.current[index] = el;
             }}
-            aria-current={activeIndex === index ? 'true' : undefined}
-            onClick={() => handleClick(index, label)}
-            className={`relative cursor-pointer before:absolute before:-inset-x-12 before:-inset-y-[6px] before:content-[''] ${tickClass}`}
+            className={`relative cursor-pointer ${tickClass}`}
           >
             {showMarker && (
               <span
@@ -214,14 +218,20 @@ const LineSidebar = ({
                 className="absolute left-[calc(-1*var(--marker-length)-var(--marker-gap))] top-1/2 h-px w-[length:var(--marker-length)] origin-left [background-color:color-mix(in_srgb,var(--accent-color)_calc(var(--effect,0)*100%),var(--marker-color))] [transform:translateY(-50%)_scaleX(calc(0.7+var(--effect,0)*0.5))]"
               />
             )}
-            <span className="relative inline-flex items-baseline leading-[1.2] [color:color-mix(in_srgb,var(--accent-color)_calc(var(--effect,0)*100%),var(--text-color))] [font-size:var(--font-size)] [transform:translateX(calc(var(--effect,0)*var(--max-shift)))]">
+            <button
+              type="button"
+              aria-current={activeIndex === index ? 'true' : undefined}
+              onClick={() => handleClick(index, label)}
+              onFocus={() => setTarget(index, 1)}
+              onBlur={() => setTarget(index, 0)}
+              className="relative inline-flex cursor-pointer before:absolute before:-inset-x-12 before:-inset-y-[6px] before:content-[''] items-baseline leading-[1.2] [color:color-mix(in_srgb,var(--accent-color)_calc(var(--effect,0)*100%),var(--text-color))] [font-size:var(--font-size)] [transform:translateX(calc(var(--effect,0)*var(--max-shift)))]">
               {showIndex && (
                 <span className="mr-[0.6rem] font-mono text-[0.85em] [opacity:calc(0.55+var(--effect,0)*0.45)]">
                   {String(index + 1).padStart(2, '0')}
                 </span>
               )}
               <span>{label}</span>
-            </span>
+            </button>
           </li>
         ))}
       </ul>
