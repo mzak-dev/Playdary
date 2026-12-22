@@ -1,6 +1,7 @@
 import { Button, SegmentedControl, TextField } from "@playdary/design-system";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { LoginStage } from "../components/login/login-stage";
 import { APP_URL, inAppPath, rememberReturnPath, toLocation } from "../lib/auth";
 import { takeCallbackError } from "../lib/auth-callback";
 import { authErrorText } from "../lib/auth-errors";
@@ -32,6 +33,7 @@ function Login() {
   const [error, setError] = useState<string | null>(readCallbackError);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const signingUp = mode === "Załóż konto";
   useDocumentTitle(mode);
 
@@ -61,6 +63,16 @@ function Login() {
     return navigate(toLocation(returnPath));
   };
 
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    clearMessages();
+  };
+
+  const startSignUp = () => {
+    switchMode("Załóż konto");
+    form.current?.querySelector("input")?.focus();
+  };
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -87,10 +99,11 @@ function Login() {
   };
 
   return (
-    <main className="grid min-h-screen place-items-center px-4">
-      <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-5 rounded-lg bg-card p-8">
-        <h1 className="font-display text-4xl leading-[44px] font-extrabold tracking-tight">Playdary</h1>
-        <SegmentedControl label="Tryb" items={MODES} value={mode} onChange={(next) => { setMode(next); clearMessages(); }} />
+    <LoginStage onSignUp={signingUp ? undefined : startSignUp}>
+      <form ref={form} onSubmit={submit} className="flex w-full flex-col gap-5 rounded-lg bg-card p-6 shadow-pop ring-1 ring-border sm:p-8">
+        <div className="self-start">
+          <SegmentedControl label="Tryb" items={MODES} value={mode} onChange={switchMode} />
+        </div>
         <TextField label="E-mail" type="email" name="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         {signingUp && (
           <TextField label="Nazwa użytkownika" name="nickname" autoComplete="nickname" required minLength={3} maxLength={32} value={username} onChange={(e) => setUsername(e.target.value)} />
@@ -120,6 +133,6 @@ function Login() {
           <Button type="button" variant="outline" className="flex-1" onClick={() => signInWith("discord")}>Discord</Button>
         </div>
       </form>
-    </main>
+    </LoginStage>
   );
 }

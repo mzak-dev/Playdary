@@ -25,8 +25,8 @@ export function Rating({ value, onChange, disabled, readOnly }: RatingProps) {
   };
 
   return (
-    <div className="inline-flex items-center gap-3">
-      <div ref={group} role="radiogroup" aria-label="Twoja ocena" className="inline-flex" onMouseLeave={() => setPreview(0)}>
+    <div className="inline-flex max-w-full items-center gap-3">
+      <div ref={group} role="radiogroup" aria-label="Twoja ocena" className="inline-flex min-w-0" onMouseLeave={() => setPreview(0)}>
         {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
           <button
             key={n}
@@ -55,7 +55,7 @@ export function Rating({ value, onChange, disabled, readOnly }: RatingProps) {
           />
         ))}
       </div>
-      <span className="min-w-12 font-display text-[15px] leading-[22px] font-bold tabular-nums">{shown ? `${shown}/10` : "Oceń"}</span>
+      <span className="min-w-12 shrink-0 font-display text-[15px] leading-[22px] font-bold tabular-nums">{shown ? `${shown}/10` : "Oceń"}</span>
     </div>
   );
 }

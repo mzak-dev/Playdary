@@ -30,6 +30,7 @@ export { SpotlightCard } from "./components/spotlight-card";
 export { CountUp } from "./components/count-up";
 export { default as LineSidebar } from "./components/line-sidebar";
 export { EmptyState } from "./components/empty-state";
+export { CoverWall } from "./components/cover-wall";
 export { Switch } from "./components/switch";
 export { PageHero } from "./components/page-hero";
 export { Skeleton } from "./components/skeleton";
