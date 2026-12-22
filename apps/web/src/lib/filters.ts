@@ -22,7 +22,7 @@ export const GENRES = [
   { label: "Strzelanka", kind: "genres", value: "Shooter" },
   { label: "Horror", kind: "themes", value: "Horror" },
   { label: "Indie", kind: "genres", value: "Indie" },
-  { label: "Turowe", kind: "genres", value: "Turn-based strategy (TBS)" },
+  { label: "Strategia turowa", kind: "genres", value: "Turn-based strategy (TBS)" },
   { label: "Platformówka", kind: "genres", value: "Platform" },
 ] as const;
 
@@ -43,7 +43,7 @@ export const SCORES = [
 export const SORTS = [
   { label: "Domyślnie", value: "default" },
   { label: "Popularność", value: "popularity" },
-  { label: "Hype", value: "hype" },
+  { label: "Wyczekiwane", value: "hype" },
   { label: "Ocena", value: "score" },
   { label: "Data premiery", value: "date" },
   { label: "Alfabetycznie", value: "alpha" },
@@ -63,6 +63,43 @@ export const DEFAULT_FILTERS: Filters = { tab: "Popularne", platforms: [], genre
 
 export const activeFilterCount = (f: Filters) =>
   f.platforms.length + f.genres.length + (f.period !== "any" ? 1 : 0) + (f.minScore ? 1 : 0) + (f.sort !== "default" ? 1 : 0) + (f.hideListed ? 1 : 0);
+
+export type FilterSearch = { platforms?: string; genres?: string; period?: string; score?: number; sort?: string; hide?: boolean };
+
+const pickLabels = (value: unknown, options: readonly { label: string }[]) => {
+  const picked = String(value ?? "").split(",");
+  return options.map((option) => option.label).filter((label) => picked.includes(label));
+};
+
+export const readFilterSearch = (search: Record<string, unknown>) => ({
+  platforms: pickLabels(search.platforms, PLATFORMS),
+  genres: pickLabels(search.genres, GENRES),
+  period: PERIODS.find((p) => p.value === search.period)?.value ?? "any",
+  minScore: SCORES.find((s) => s.value === search.score)?.value ?? 0,
+  hideListed: search.hide === true,
+});
+
+export const writeFilterSearch = (f: Omit<Filters, "tab" | "sort"> & { sort: string }, defaultSort: string): FilterSearch => ({
+  platforms: f.platforms.join(",") || undefined,
+  genres: f.genres.join(",") || undefined,
+  period: f.period === "any" ? undefined : f.period,
+  score: f.minScore || undefined,
+  sort: f.sort === defaultSort ? undefined : f.sort,
+  hide: f.hideListed || undefined,
+});
+
+export type HomeSearch = FilterSearch & { tab?: string; panel?: boolean };
+
+export const readFilters = (search: Record<string, unknown>): Filters => ({
+  ...readFilterSearch(search),
+  tab: TABS.find((t) => t.id === search.tab)?.label ?? "Popularne",
+  sort: SORTS.find((s) => s.value === search.sort)?.value ?? "default",
+});
+
+export const writeFilters = (f: Filters, panel: boolean): HomeSearch => {
+  const tab = TABS.find((t) => t.label === f.tab)?.id;
+  return { ...writeFilterSearch(f, "default"), tab: tab === "popular" ? undefined : tab, panel: panel || undefined };
+};
 
 export const toRpcParams = (f: Filters) => {
   const picked = GENRES.filter((g) => f.genres.includes(g.label));

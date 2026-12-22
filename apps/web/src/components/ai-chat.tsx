@@ -1,4 +1,4 @@
-import { igdbImage } from "@playdary/design-system";
+import { NO_RELEASE_DATE, igdbImage, plural } from "@playdary/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUp, Database, Sparkles, Square, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -23,14 +23,12 @@ const TOOL_LABEL: Record<string, string> = {
   my_lists: "Czytam Twoje listy…",
 };
 
-const plural = (n: number) => `${n} ${n === 1 ? "wynik" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "wyniki" : "wyników"}`;
+const resultsCount = (n: number) => `${n} ${plural(n, "wynik", "wyniki", "wyników")}`;
 
 const cardSubtitle = (card: ChatCard) =>
-  [card.release_date ? new Date(card.release_date).toLocaleDateString("pl-PL") : "Data TBA", card.score ? `ocena ${card.score}` : null].filter(Boolean).join(" · ");
+  [card.release_date ? new Date(card.release_date).toLocaleDateString("pl-PL") : NO_RELEASE_DATE, card.score ? `ocena ${card.score}` : null].filter(Boolean).join(" · ");
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
-
-const focusSearch = () => document.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
 
 function Note({ message, onSearch }: { message: AiMessage; onSearch: () => void }) {
   if (message.state === "limit") return <div className="pgai-note">Wykorzystano dzienny limit pytań do asystenta. Odnowi się jutro.</div>;
@@ -57,7 +55,7 @@ function Reply({ message, onOpenGame, onSearch }: { message: AiMessage; onOpenGa
       {finished.length > 0 && (
         <div className="pgai-tool">
           <Database size={14} aria-hidden />
-          Zapytanie do bazy · {plural(found)}
+          Zapytanie do bazy · {resultsCount(found)}
         </div>
       )}
       {running && (
@@ -110,6 +108,8 @@ export function AiChat() {
   const [draft, setDraft] = useState("");
   const body = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const streaming = status === "streaming" || status === "fallback";
   const state = STATUS_LABEL[status];
 
@@ -123,10 +123,18 @@ export function AiChat() {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as Node;
+      if (event.key === "Escape" && (target === document.body || panel.current?.contains(target))) close();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    requestAnimationFrame(() => launcher.current?.focus());
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -142,18 +150,24 @@ export function AiChat() {
     void navigate({ to: "/games/$gameId", params: { gameId: String(id) } });
   };
 
-  const plainSearch = () => {
+  const plainSearch = async () => {
     setOpen(false);
-    focusSearch();
+    await navigate({ to: "/search", search: { q: "" } });
+    requestAnimationFrame(() => document.getElementById("search-input")?.focus());
+  };
+
+  const ask = (suggestion: string) => {
+    input.current?.focus();
+    void send(suggestion);
   };
 
   return (
     <>
-      <button type="button" className={`pgai-fab ${open ? "hide" : ""}`} aria-label="Otwórz asystenta AI" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button ref={launcher} type="button" className={`pgai-fab ${open ? "hide" : ""}`} aria-label="Otwórz asystenta AI" aria-expanded={open} onClick={() => setOpen(true)}>
         <Sparkles size={20} aria-hidden />
         <span>Zapytaj AI</span>
       </button>
-      <section className={`pgai ${open ? "open" : ""}`} role="dialog" aria-label="Asystent AI Playdary" aria-hidden={!open}>
+      <section ref={panel} className={`pgai ${open ? "open" : ""}`} role="dialog" aria-label="Asystent AI Playdary" aria-hidden={!open}>
         <header className="pgai-h">
           <span className="pgai-av"><Sparkles size={18} aria-hidden /></span>
           <div>
@@ -162,7 +176,7 @@ export function AiChat() {
           </div>
           <div className="pgai-hb">
             <button type="button" className="pgai-ib" aria-label="Wyczyść rozmowę" onClick={clear}><Trash2 size={18} aria-hidden /></button>
-            <button type="button" className="pgai-ib" aria-label="Zamknij czat" onClick={() => setOpen(false)}><X size={18} aria-hidden /></button>
+            <button type="button" className="pgai-ib" aria-label="Zamknij czat" onClick={close}><X size={18} aria-hidden /></button>
           </div>
         </header>
         <div className="pgai-prov"><span className="pgai-auto">Model: Auto</span></div>
@@ -171,23 +185,27 @@ export function AiChat() {
             <div className="pgai-empty">
               <h3>Zapytaj Playdary</h3>
               <p>Odpowiadam na podstawie bazy gier: premiery, oceny, gatunki i Twoje listy.</p>
+              {status === "limit" ? (
+                <div className="pgai-note">Wykorzystano dzienny limit pytań do asystenta. Odnowi się jutro.</div>
+              ) : (
               <div className="pgai-sugs">
                 {SUGGESTIONS.map((suggestion) => (
-                  <button key={suggestion} type="button" className="pgai-sug" onClick={() => void send(suggestion)}>{suggestion}</button>
+                  <button key={suggestion} type="button" className="pgai-sug" onClick={() => ask(suggestion)}>{suggestion}</button>
                 ))}
               </div>
+              )}
             </div>
           )}
           {messages.map((message) =>
             message.role === "user" ? (
               <div key={message.id} className="pgai-m pgai-m--u"><div className="pgai-b">{message.content}</div></div>
             ) : (
-              <Reply key={message.id} message={message} onOpenGame={openGame} onSearch={plainSearch} />
+              <Reply key={message.id} message={message} onOpenGame={openGame} onSearch={() => void plainSearch()} />
             ),
           )}
         </div>
         <form className="pgai-f" onSubmit={submit}>
-          <input ref={input} type="text" autoComplete="off" maxLength={2000} placeholder="Zapytaj o gry, premiery, swoje listy…" aria-label="Wiadomość do asystenta" value={draft} onChange={(event) => setDraft(event.target.value)} disabled={status === "limit"} />
+          <input ref={input} type="text" autoComplete="off" maxLength={2000} placeholder={status === "limit" ? "Limit pytań odnowi się jutro" : "Zapytaj o gry, premiery, swoje listy…"} aria-label="Wiadomość do asystenta" value={draft} onChange={(event) => setDraft(event.target.value)} disabled={status === "limit"} />
           <button type="submit" className="pgai-send" aria-label={streaming ? "Zatrzymaj" : "Wyślij"} disabled={!streaming && (!draft.trim() || status === "limit")}>
             {streaming ? <Square size={14} fill="currentColor" aria-hidden /> : <ArrowUp size={18} aria-hidden />}
           </button>

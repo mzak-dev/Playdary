@@ -159,8 +159,11 @@ type DetailRow = Omit<GameRow, "cover" | "genres" | "themes" | "platforms"> & {
   };
 };
 
+export const isGameId = (gameId: number) => Number.isInteger(gameId) && gameId > 0;
+
 export const useGame = (gameId: number) =>
   useQuery({
+    enabled: isGameId(gameId),
     queryKey: ["games", "detail", gameId],
     staleTime: STALE_TIME,
     queryFn: async (): Promise<GameDetail | null> => {
@@ -214,6 +217,7 @@ export const useRequirements = (steamId: string | null) =>
 export const useSimilar = (gameId: number) =>
   useQuery({
     queryKey: ["games", "similar", gameId],
+    enabled: isGameId(gameId),
     staleTime: STALE_TIME,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("similar_games", { p_game_id: gameId, p_limit: 6 });
@@ -283,6 +287,7 @@ export const useFriends = (gameIds: number[]) =>
     queryKey: ["friends", gameIds],
     enabled: gameIds.length > 0,
     staleTime: STALE_TIME,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("friends_on_games", { ids: gameIds });
       if (error) throw new Error(error.message);
@@ -326,6 +331,6 @@ export function useToggleFollow(userId: string) {
       return { previous };
     },
     onError: (_error, _vars, context) => client.setQueryData(key, context?.previous),
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
+    onSettled: () => Promise.all([client.invalidateQueries({ queryKey: key }), client.invalidateQueries({ queryKey: ["profile-stats", userId] })]),
   });
 }

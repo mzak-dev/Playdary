@@ -34,6 +34,7 @@ export function FilterPanel({ filters, onChange }: FilterPanelProps) {
       </Row>
       <Row label="Premiera">
         <SegmentedControl
+          wrap
           label="Okres premiery"
           items={PERIODS.map((p) => p.label)}
           value={PERIODS.find((p) => p.value === filters.period)?.label ?? PERIODS[0].label}
@@ -42,6 +43,7 @@ export function FilterPanel({ filters, onChange }: FilterPanelProps) {
       </Row>
       <Row label="Ocena">
         <SegmentedControl
+          wrap
           label="Minimalna ocena"
           items={SCORES.map((s) => s.label)}
           value={SCORES.find((s) => s.value === filters.minScore)?.label ?? SCORES[0].label}
@@ -56,10 +58,10 @@ export function FilterPanel({ filters, onChange }: FilterPanelProps) {
             </option>
           ))}
         </SelectField>
-        <span className="ml-3 inline-flex items-center gap-2.5 text-[13px] leading-[18px] font-medium">
+        <label className="inline-flex cursor-pointer items-center gap-2.5 text-[13px] leading-[18px] font-medium sm:ml-3">
           <Switch label="Ukryj gry z moich list" checked={filters.hideListed} onChange={(hideListed) => set({ hideListed })} />
           Ukryj gry z moich list
-        </span>
+        </label>
       </Row>
     </div>
   );

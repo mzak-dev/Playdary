@@ -1,20 +1,19 @@
-import { Button, Countdown, FriendNotice, Gallery, GameCover, GameRow, LineSidebar, ListButton, Rating, ScoreBadge, Skeleton, StatTile, Tag, type Slide } from "@playdary/design-system";
+import { Button, Countdown, FriendNotice, Gallery, GameCover, GameRow, LineSidebar, ListButton, Rating, ScoreBadge, Skeleton, StatTile, Tag, NO_RELEASE_DATE, igdbImage, scrollBehavior, type Slide } from "@playdary/design-system";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Check, Eye } from "lucide-react";
 import { AppShell } from "../components/app-shell";
-import { AgeRatings, Languages, Links, Multiplayer, PcRequirements, Related, Releases, TimeToBeat } from "../components/game-sections";
+import { AgeRatings, Languages, Links, Multiplayer, PcRequirements, Related, Releases, TimeToBeat, hasStoreLink } from "../components/game-sections";
+import { LoadError } from "../components/load-error";
 import { tr } from "../lib/labels";
 import { requireSession } from "../lib/auth";
-import { useFollows, useFriends, useGame, useSimilar, useToggleFollow, type GameDetail } from "../lib/games";
+import { isGameId, useFollows, useFriends, useGame, useRequirements, useSimilar, useToggleFollow, type GameDetail } from "../lib/games";
 import { useActiveSection } from "../lib/use-active-section";
 import { useMyRating, useSetList, useSetRating, useUserLists } from "../lib/library";
 
 export const Route = createFileRoute("/games/$gameId")({
-  beforeLoad: async () => ({ session: await requireSession() }),
+  beforeLoad: async ({ location }) => ({ session: await requireSession(location) }),
   component: GamePage,
 });
-
-const igdbImage = (id: string, size: string) => `https://images.igdb.com/igdb/image/upload/${size}/${id}.jpg`;
 
 const buildSlides = ({ game, screenshots, videos }: GameDetail): Slide[] => {
   const poster = igdbImage(screenshots[0] ?? game.cover ?? "", "t_720p");
@@ -24,7 +23,7 @@ const buildSlides = ({ game, screenshots, videos }: GameDetail): Slide[] => {
 };
 
 const formatDate = (timestamp: number | null) =>
-  timestamp ? new Date(timestamp).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" }) : "TBA";
+  timestamp ? new Date(timestamp).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" }) : NO_RELEASE_DATE;
 
 const Label = ({ children }: { children: string }) => <span className="text-[13px] leading-4 font-semibold tracking-[0.02em] text-muted-foreground">{children}</span>;
 
@@ -37,8 +36,8 @@ const InfoRow = ({ label, value }: { label: string; value: string }) => (
 
 function PageSkeleton() {
   return (
-    <div aria-hidden className="flex flex-wrap items-start gap-12 px-4 pt-2 sm:px-8">
-      <Skeleton className="aspect-[16/10] w-full max-w-[640px] flex-[1_1_440px] rounded-xl" />
+    <div aria-hidden className="flex min-h-screen flex-wrap items-start gap-12">
+      <Skeleton className="aspect-[16/10] w-full flex-[1_1_440px] rounded-xl min-[932px]:max-w-[640px]" />
       <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-6">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-10 w-3/4" />
@@ -59,6 +58,7 @@ function GamePage() {
 
   const detail = useGame(gameId);
   const similar = useSimilar(gameId);
+  const requirements = useRequirements(detail.data?.details?.steamId ?? null).data;
   const follows = useFollows(userId);
   const toggleFollow = useToggleFollow(userId);
   const lists = useUserLists(userId);
@@ -74,29 +74,35 @@ function GamePage() {
     "O grze",
     "Informacje",
     ...(details ? ["Klasyfikacja wiekowa"] : []),
+    ...(details && hasStoreLink(details.websites) ? ["Gdzie kupić"] : []),
     ...(details?.releases.length ? ["Premiery"] : []),
     ...(details?.multiplayer.length ? ["Wieloosobowa"] : []),
     ...(details?.languages.length ? ["Języki"] : []),
+    ...(requirements && requirements.minimum.length + requirements.recommended.length > 0 ? ["Wymagania PC"] : []),
     ...(details ? ["Powiązane"] : []),
     "Podobne gry",
   ];
-  const activeSection = useActiveSection(sections);
-  const jumpTo = (_index: number, label: string) =>
-    [...document.querySelectorAll("h2")].find((heading) => heading.textContent?.startsWith(label))?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const [activeSection, pinSection] = useActiveSection(sections);
+  const jumpTo = (index: number, label: string) => {
+    pinSection(index);
+    [...document.querySelectorAll("h2")].find((heading) => heading.textContent?.startsWith(label))?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+  };
+  const slides = data ? buildSlides(data) : [];
+  const isFollowing = follows.data?.has(gameId) ?? false;
 
   return (
-    <AppShell session={session} active="">
+    <AppShell session={session} title={data?.game.title ?? "Gra"} active="">
       <div className="flex flex-col gap-10 px-4 pt-2 pb-20 sm:px-8">
         <div>
-          <Button variant="ghost" size="sm" onClick={() => router.history.back()}>
+          <Button variant="ghost" size="sm" onClick={() => (router.history.canGoBack() ? router.history.back() : navigate({ to: "/" }))}>
             <ArrowLeft aria-hidden className="size-4" />
             Wróć
           </Button>
         </div>
 
-        {detail.isPending && <PageSkeleton />}
-        {detail.error && <p role="alert" className="text-sm font-medium text-destructive">Nie udało się wczytać gry: {detail.error.message}</p>}
-        {detail.data === null && <p className="text-sm text-muted-foreground">Nie znaleziono tej gry.</p>}
+        {isGameId(gameId) && detail.isPending && <PageSkeleton />}
+        {detail.isError && <LoadError text="Nie udało się wczytać gry." onRetry={() => detail.refetch()} />}
+        {(detail.data === null || !isGameId(gameId)) && <p className="text-sm text-muted-foreground">Nie znaleziono tej gry.</p>}
 
         {data && (
           <>
@@ -118,14 +124,14 @@ function GamePage() {
               />
             </div>
             <div className="flex flex-wrap items-start gap-12">
-              <div className="min-w-0 max-w-[640px] flex-[1_1_440px]">
-                {buildSlides(data).length > 0 ? <Gallery slides={buildSlides(data)} /> : <GameCover title={data.game.title} cover={data.game.cover} className="rounded-xl" />}
+              <div className="min-w-0 flex-[1_1_440px] min-[932px]:max-w-[640px]">
+                {slides.length > 0 ? <Gallery key={gameId} slides={slides} /> : <GameCover title={data.game.title} cover={data.game.cover} className="rounded-xl" />}
               </div>
 
               <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-6">
                 <div className="flex flex-col gap-2">
                   <span className="text-[13px] leading-[18px] text-muted-foreground">{data.game.platforms.join(" · ")}</span>
-                  <h1 className="font-display text-[clamp(30px,8vw,40px)] leading-[1.1] font-extrabold tracking-tight">{data.game.title}</h1>
+                  <h1 className="font-display text-[clamp(30px,8vw,40px)] leading-[1.1] font-extrabold tracking-tight wrap-anywhere">{data.game.title}</h1>
                   <div className="flex flex-wrap gap-1.5">
                     {data.game.genres.map((genre) => (
                       <Tag key={genre}>{genre}</Tag>
@@ -143,21 +149,22 @@ function GamePage() {
                 <div className="flex flex-wrap gap-2">
                   <StatTile value={data.game.score === null ? "–" : String(data.game.score)} label="Ocena IGDB" />
                   <StatTile value={(data.ratingCount ?? 0).toLocaleString("pl-PL")} label="Głosów" />
-                  <StatTile value={data.game.hypes.toLocaleString("pl-PL")} label="Obserwujących" />
+                  <StatTile value={data.game.hypes.toLocaleString("pl-PL")} label="Oczekujących (IGDB)" />
                 </div>
 
                 <Countdown to={data.game.releaseDate} />
 
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
-                    variant={follows.data?.has(gameId) ? "outline" : "primary"}
-                    aria-pressed={follows.data?.has(gameId) ?? false}
-                    onClick={() => toggleFollow.mutate({ gameId, follow: !follows.data?.has(gameId) })}
+                    variant={isFollowing ? "outline" : "primary"}
+                    aria-pressed={isFollowing}
+                    disabled={follows.isPending}
+                    onClick={() => toggleFollow.mutate({ gameId, follow: !isFollowing })}
                   >
-                    {follows.data?.has(gameId) ? <Check aria-hidden className="size-[18px]" /> : <Eye aria-hidden className="size-[18px]" />}
-                    {follows.data?.has(gameId) ? "Obserwujesz" : "Obserwuj"}
+                    {isFollowing ? <Check aria-hidden className="size-[18px]" /> : <Eye aria-hidden className="size-[18px]" />}
+                    {isFollowing ? "Obserwujesz" : "Obserwuj"}
                   </Button>
-                  <ListButton size="md" value={lists.data?.[gameId] ?? null} onChange={(list) => setList.mutate({ gameId, list })} />
+                  <ListButton size="md" disabled={lists.isPending} value={lists.data?.[gameId] ?? null} onChange={(list) => setList.mutate({ gameId, list })} />
                 </div>
 
                 {details && <TimeToBeat data={details.timeToBeat} />}
@@ -208,9 +215,7 @@ function GamePage() {
                 <Releases items={details.releases} />
                 <Multiplayer items={details.multiplayer} />
                 <Languages items={details.languages} />
-                <div className="flex flex-wrap gap-12">
-                  <PcRequirements steamId={details.steamId} />
-                </div>
+                <PcRequirements steamId={details.steamId} />
                 <Related related={details.related} onOpen={open} />
               </>
             )}
@@ -228,10 +233,11 @@ function GamePage() {
                       </div>
                     </div>
                   ))}
+                {similar.isError && <LoadError text="Nie udało się wczytać podobnych gier." onRetry={() => similar.refetch()} />}
                 {similar.data?.map((game) => (
                   <GameRow key={game.id} game={game} list={lists.data?.[game.id] ?? null} onListChange={(list) => setList.mutate({ gameId: game.id, list })} onOpen={() => open(game.id)} />
                 ))}
-                {similar.data?.length === 0 && <p className="text-sm text-muted-foreground">Brak podobnych gier. Ta gra nie ma jeszcze wektora znaczeniowego.</p>}
+                {similar.data?.length === 0 && <p className="text-sm text-muted-foreground">Brak podobnych gier.</p>}
               </div>
             </section>
           </>
