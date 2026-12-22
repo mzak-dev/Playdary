@@ -1,7 +1,8 @@
 @import "@fontsource-variable/sora";
 @import "@fontsource-variable/dm-sans";
 
-:root {
+:root,
+.dark {
   --nav-bg: rgb(27 27 32 / 0.55);
   --nav-border: rgb(255 255 255 / 0.1);
   --background: #000000;
@@ -61,7 +62,7 @@
   --ring: #0870a6;
   --success: #137a2e;
   --success-foreground: #ffffff;
-  --rating: #8a6d00;
+  --rating: #6f5800;
   --pop-shadow: 0 16px 40px 0 rgba(9, 9, 11, 0.18);
 }
 

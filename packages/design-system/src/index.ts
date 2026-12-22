@@ -45,3 +45,7 @@ export { MatchRing } from "./components/match-ring";
 export { BlurText } from "./components/blur-text";
 export { Reveal } from "./components/reveal";
 export { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "./components/ui/sheet";
+export { Toaster, showToast } from "./components/toaster";
+export { plural } from "./lib/plural";
+export { scrollBehavior } from "./lib/motion-preference";
+export { NO_RELEASE_DATE } from "./lib/release-label";

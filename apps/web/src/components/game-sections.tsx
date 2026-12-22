@@ -1,8 +1,8 @@
-import { GameCover, Skeleton, StatTile, Tag } from "@playdary/design-system";
-import { ArrowUpRight } from "lucide-react";
+import { GameCover, NO_RELEASE_DATE, Skeleton, StatTile, Tag } from "@playdary/design-system";
+import { ArrowUpRight, Check, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useExistingGameIds, useRequirements, type Details } from "../lib/games";
-import { AGE_ORGANIZATIONS, AGE_RATINGS, REGIONS, RELEASE_STATUSES, ageDescriptor } from "../lib/labels";
+import { AGE_ORGANIZATIONS, AGE_RATINGS, LANGUAGES, REGIONS, RELEASE_STATUSES, ageDescriptor } from "../lib/labels";
 
 export const SectionTitle = ({ children, large }: { children: ReactNode; large?: boolean }) => (
   <h2 className={large ? "font-display text-[28px] leading-[34px] font-bold tracking-tight" : "font-display text-xl leading-[26px] font-bold"}>{children}</h2>
@@ -11,12 +11,12 @@ export const SectionTitle = ({ children, large }: { children: ReactNode; large?:
 const Note = ({ children }: { children: ReactNode }) => <p className="text-[13px] leading-[18px] text-muted-foreground">{children}</p>;
 
 const formatDate = (timestamp: number | null) =>
-  timestamp ? new Date(timestamp).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" }) : "TBA";
+  timestamp ? new Date(timestamp).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" }) : NO_RELEASE_DATE;
 
 const duration = (seconds: number | null) => {
   if (!seconds) return "–";
   const hours = seconds / 3600;
-  return hours < 1 ? `${Math.round(seconds / 60)} min` : `${hours < 10 ? hours.toFixed(1).replace(".", ",") : Math.round(hours)} godz.`;
+  return hours < 1 ? `${Math.round(seconds / 60)} min` : `${hours < 10 ? hours.toFixed(1).replace(".", ",") : Math.round(hours)} h`;
 };
 
 export function TimeToBeat({ data }: { data: Details["timeToBeat"] }) {
@@ -62,13 +62,13 @@ export function Releases({ items }: { items: Details["releases"] }) {
   return (
     <section className="flex flex-col gap-4">
       <SectionTitle>Premiery</SectionTitle>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
         {sorted.map((item, i) => {
           const released = item.date !== null && item.date <= Date.now();
           return (
             <div key={i} className="flex flex-col items-start gap-1 rounded-md bg-secondary p-4">
-              <Tag>{item.platform ?? "?"}</Tag>
-              <span className="mt-1 text-[15px] leading-[22px] font-semibold">{formatDate(item.date)}</span>
+              <span className="text-xs leading-4 font-bold">{item.platform ?? "?"}</span>
+              <span className="text-[15px] leading-[22px] font-semibold">{formatDate(item.date)}</span>
               <span className={`text-xs leading-4 font-bold ${released ? "text-success" : "text-muted-foreground"}`}>
                 {RELEASE_STATUSES[item.status ?? ""] ?? item.status ?? "–"}
               </span>
@@ -117,7 +117,11 @@ export function Languages({ items }: { items: Details["languages"] }) {
   if (items.length === 0) return null;
   const sorted = [...items].sort((a, b) => (b.name === "Polish" ? 1 : 0) - (a.name === "Polish" ? 1 : 0) || Number(b.audio) - Number(a.audio));
   const pill = (on: boolean, label: string) => (
-    <span className={`rounded-full bg-secondary px-2 py-0.5 text-[11px] leading-4 font-semibold ${on ? "text-foreground" : "text-muted-foreground opacity-55"}`}>{label}</span>
+    <span className={`inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] leading-4 font-semibold ${on ? "text-foreground" : "text-muted-foreground line-through"}`}>
+      {on ? <Check aria-hidden className="size-3" /> : <Minus aria-hidden className="size-3" />}
+      {label}
+      <span className="sr-only">{on ? ": tak" : ": brak"}</span>
+    </span>
   );
   return (
     <section className="flex flex-col gap-4">
@@ -125,7 +129,7 @@ export function Languages({ items }: { items: Details["languages"] }) {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
         {sorted.map((language) => (
           <div key={language.name} className="flex flex-col gap-2 rounded-md bg-secondary/60 p-3.5">
-            <span className="text-[15px] leading-[22px] font-semibold">{language.name}</span>
+            <span className="text-[15px] leading-[22px] font-semibold">{LANGUAGES[language.name] ?? language.name}</span>
             <span className="flex flex-wrap gap-1">
               {pill(language.audio, "Dubbing")}
               {pill(language.subtitles, "Napisy")}
@@ -165,6 +169,8 @@ const LINK_LABELS: Record<string, string> = {
 };
 
 const isHttp = (url: string) => /^https?:\/\//i.test(url);
+
+export const hasStoreLink = (items: Details["websites"]) => items.some((item) => isHttp(item.url) && item.type in STORES);
 
 function LinkChip({ label, url }: { label: string; url: string }) {
   return (
@@ -207,7 +213,7 @@ export function Links({ items }: { items: Details["websites"] }) {
           </div>
         </>
       )}
-      <Note>Linki pochodzą z pól websites w IGDB.</Note>
+      <Note>Linki pochodzą z IGDB.</Note>
     </section>
   );
 }
@@ -234,7 +240,7 @@ export function PcRequirements({ steamId }: { steamId: string | null }) {
   const value = (rows: { key: string; value: string }[], key: string) => rows.find((row) => row.key === key)?.value ?? "–";
 
   return (
-    <section className="flex max-w-[640px] flex-[2_1_420px] flex-col gap-3">
+    <section className="flex w-full max-w-[640px] flex-col gap-3">
       <h2 className="font-display text-xl leading-[26px] font-bold">
         Wymagania PC <span className="text-[13px] leading-[18px] font-medium text-muted-foreground">· dane ze Steam</span>
       </h2>
@@ -296,7 +302,7 @@ export function Related({ related, onOpen }: RelatedProps) {
         {shown.map((group) => (
           <div key={group.label} className="flex flex-col gap-2">
             <span className="text-[13px] leading-4 font-semibold tracking-[0.02em] text-muted-foreground">{group.label}</span>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-1">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-1">
               {group.items.map((item) => {
                 const linked = existing?.has(item.id) ?? false;
                 return (
@@ -307,7 +313,7 @@ export function Related({ related, onOpen }: RelatedProps) {
                     onClick={() => onOpen(item.id)}
                     className="flex items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors enabled:cursor-pointer enabled:hover:bg-card disabled:opacity-60"
                   >
-                    <GameCover thumb title={item.name} cover={null} className="h-10 w-14" />
+                    <GameCover thumb decorative title={item.name} cover={null} className="h-10 w-14" />
                     <span className="min-w-0 text-sm leading-5 font-semibold">{item.name}</span>
                   </button>
                 );

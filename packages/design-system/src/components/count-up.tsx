@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 
 type CountUpProps = { to: number; duration?: number; decimals?: number; className?: string };
 
+const format = (value: number, decimals: number) => value.toLocaleString("pl-PL", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
 export function CountUp({ to, duration = 900, decimals = 0, className }: CountUpProps) {
   const ref = useRef<HTMLSpanElement>(null);
 
@@ -15,7 +17,7 @@ export function CountUp({ to, duration = 900, decimals = 0, className }: CountUp
       duration,
       ease: "outExpo",
       onUpdate: () => {
-        element.textContent = counter.value.toFixed(decimals);
+        element.textContent = format(counter.value, decimals);
       },
     });
     return () => {
@@ -25,7 +27,7 @@ export function CountUp({ to, duration = 900, decimals = 0, className }: CountUp
 
   return (
     <span ref={ref} className={className}>
-      {to.toFixed(decimals)}
+      {format(to, decimals)}
     </span>
   );
 }

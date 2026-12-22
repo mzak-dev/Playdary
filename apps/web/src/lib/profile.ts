@@ -29,11 +29,14 @@ export function useUsername(session: Session) {
   return data?.username ?? session.user.email?.split("@")[0] ?? "";
 }
 
-export function useUpdateProfile(userId: string) {
+export const inviteLink = (username: string) => `${window.location.origin}${import.meta.env.BASE_URL}u/${encodeURIComponent(username)}`;
+
+export function useUpdateProfile(userId: string, silent = false) {
   const client = useQueryClient();
   const key = profileKey(userId);
 
   return useMutation({
+    meta: { silent },
     mutationFn: async (patch: Partial<Profile>) => {
       const { error } = await supabase.from("profiles").update(patch).eq("id", userId);
       if (error) throw error;

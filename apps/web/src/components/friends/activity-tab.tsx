@@ -1,52 +1,53 @@
-import { ActivityItem, Avatar, Button, SegmentedControl, Skeleton } from "@playdary/design-system";
+import { ActivityItem, Avatar, Button, SegmentedControl, Skeleton, type ActivityKind } from "@playdary/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PRIVACY, useProfile } from "../../lib/profile";
-import { relativeTime, useFriendActivity, useFriendCards, type FriendEvent } from "../../lib/friends";
+import { relativeTime, useFriendActivity, useFriendCards } from "../../lib/friends";
+import { LoadError } from "../load-error";
+import { RowSkeletons } from "./row-skeletons";
 import { Panel, SectionHeading } from "../panel";
 
 const FILTERS = ["Wszystko", "Oceny", "Ukończone", "Obserwowane"] as const;
 
-const MATCHES: Record<(typeof FILTERS)[number], (event: FriendEvent) => boolean> = {
-  Wszystko: () => true,
-  Oceny: (event) => event.kind === "rated",
-  Ukończone: (event) => event.kind === "done",
-  Obserwowane: (event) => event.kind === "follow" || event.kind === "wish",
+const KINDS: Record<(typeof FILTERS)[number], ActivityKind[] | null> = {
+  Wszystko: null,
+  Oceny: ["rated"],
+  Ukończone: ["done"],
+  Obserwowane: ["follow", "wish"],
 };
 
 const privacyLabel = (value: string | undefined) => Object.keys(PRIVACY).find((label) => PRIVACY[label] === value) ?? "Znajomi";
 
 export function ActivityTab({ userId }: { userId: string }) {
   const navigate = useNavigate();
-  const activity = useFriendActivity();
   const cards = useFriendCards();
   const profile = useProfile(userId);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("Wszystko");
-  const events = (activity.data ?? []).filter(MATCHES[filter]);
+  const activity = useFriendActivity(KINDS[filter]);
+  const events = activity.data ?? [];
   const playing = (cards.data ?? []).filter((card) => card.playing);
   const openGame = (gameId: number) => navigate({ to: "/games/$gameId", params: { gameId: String(gameId) } });
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
       <section className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <SectionHeading>Aktywność znajomych</SectionHeading>
           <SegmentedControl label="Filtr aktywności" items={FILTERS} value={filter} onChange={setFilter} />
         </div>
-        {activity.error && <p role="alert" className="text-sm font-medium text-destructive">Nie udało się wczytać aktywności: {activity.error.message}</p>}
-        {activity.isPending && (
-          <div aria-hidden className="flex flex-col gap-1">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="flex items-center gap-4 px-3 py-2.5">
-                <Skeleton className="size-10 rounded-full" />
-                <Skeleton className="h-4 flex-1" />
-                <Skeleton className="h-[60px] w-[88px]" />
-              </div>
-            ))}
-          </div>
-        )}
+        {activity.isError && <LoadError text="Nie udało się wczytać aktywności." onRetry={() => activity.refetch()} />}
+        {activity.isPending && <RowSkeletons />}
         {activity.data && events.length === 0 && (
-          <p className="py-6 text-muted-foreground">Brak aktywności w tej kategorii. Gdy znajomi coś ocenią, ukończą lub zaczną obserwować, zobaczysz to tutaj.</p>
+          <div className="flex flex-col items-start gap-4 py-6 text-muted-foreground">
+            {cards.data?.length === 0 ? (
+              <>
+                <p>Nie masz jeszcze znajomych. Gdy kogoś dodasz, zobaczysz tu, w co gra i co ocenia.</p>
+                <Button onClick={() => navigate({ to: "/friends", search: { tab: "Dodaj" } })}>Dodaj znajomych</Button>
+              </>
+            ) : (
+              <p>{filter === "Wszystko" ? "Znajomi nie mają jeszcze żadnej aktywności." : "Brak aktywności w tej kategorii."} Gdy coś ocenią, ukończą lub zaczną obserwować, zobaczysz to tutaj.</p>
+            )}
+          </div>
         )}
         <div className="flex flex-col gap-0.5">
           {events.map((event) => (
@@ -63,9 +64,11 @@ export function ActivityTab({ userId }: { userId: string }) {
         </div>
       </section>
 
-      <aside className="flex flex-col gap-4">
+      <aside className="flex min-w-0 flex-col gap-4">
         <Panel title="Teraz grają">
-          {playing.length === 0 && <p className="text-sm text-muted-foreground">Nikt ze znajomych teraz nie gra.</p>}
+          {cards.isPending && <Skeleton aria-hidden className="h-10" />}
+          {cards.isError && <LoadError text="Nie udało się wczytać znajomych." onRetry={() => cards.refetch()} />}
+          {cards.data && playing.length === 0 && <p className="text-sm text-muted-foreground">Nikt ze znajomych teraz nie gra.</p>}
           <div className="flex flex-col gap-3.5">
             {playing.map((card) => (
               <button key={card.id} type="button" onClick={() => card.playing && openGame(card.playing.id)} className="flex items-center gap-3 text-left">

@@ -26,6 +26,8 @@
 - Taste match is `1 - avg(|score difference|) / 9` over games both users rated; no common ratings gives `null`.
 - "Now playing" is the friend's most recently added game on the `playing` list, not an online status.
 
+- `friend_activity(p_limit, p_kinds)` filters by kind (`rated`, `follow`, `wish`, `done`) before the limit, so a filter always looks through the whole history.
+
 ## Invite link
 
 `/u/<username>` shows the user with an add or accept button, based on `search_users`.

@@ -17,16 +17,18 @@ const initials = (title: string) =>
     .map((word) => word.charAt(0))
     .join("");
 
-type GameCoverProps = { title: string; cover: string | null; thumb?: boolean; className?: string };
+type GameCoverProps = { title: string; cover: string | null; thumb?: boolean; decorative?: boolean; sizes?: string; className?: string };
 
-export function GameCover({ title, cover, thumb = false, className }: GameCoverProps) {
+export function GameCover({ title, cover, thumb = false, decorative = false, sizes = "(min-width: 640px) 300px, 90vw", className }: GameCoverProps) {
   const shape = thumb ? "h-[60px] w-[88px] shrink-0 rounded-md" : "aspect-[16/10] w-full";
 
   if (cover) {
     return (
       <img
-        src={igdbImage(cover, thumb ? "t_cover_small" : "t_cover_big_2x")}
-        alt={`Okładka: ${title}`}
+        src={igdbImage(cover, thumb ? "t_cover_small" : "t_cover_big")}
+        srcSet={thumb ? undefined : `${igdbImage(cover, "t_cover_big")} 264w, ${igdbImage(cover, "t_cover_big_2x")} 528w`}
+        sizes={thumb ? undefined : sizes}
+        alt={decorative ? "" : `Okładka: ${title}`}
         loading="lazy"
         className={cn(shape, "bg-secondary object-cover object-top", className)}
       />
@@ -35,8 +37,9 @@ export function GameCover({ title, cover, thumb = false, className }: GameCoverP
 
   return (
     <div
-      role="img"
-      aria-label={`Okładka: ${title}`}
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : `Okładka: ${title}`}
+      aria-hidden={decorative || undefined}
       className={cn(shape, "flex overflow-hidden text-highlight-foreground", toneFor(title), thumb ? "items-center justify-center" : "items-end p-4", className)}
     >
       <span className={cn("font-display leading-none font-extrabold tracking-tight", thumb ? "text-lg" : "max-w-[12ch] text-[26px] break-words")}>

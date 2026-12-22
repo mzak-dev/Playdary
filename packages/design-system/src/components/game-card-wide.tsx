@@ -20,10 +20,12 @@ export function GameCardWide({ game, friend, list = null, following = false, onF
   return (
     <article className="group relative flex min-w-0 gap-3.5 rounded-lg bg-card p-3 ring-1 ring-white/5 transition hover:-translate-y-[3px] hover:ring-primary/50 focus-within:ring-primary/50 sm:gap-[18px] sm:p-4">
       <div className="relative w-20 shrink-0 self-center overflow-hidden rounded-md shadow-pop sm:w-32 [&_img]:aspect-[3/4] [&_div]:aspect-[3/4]">
-        <GameCover title={game.title} cover={game.cover} />
-        <span className="absolute top-2 right-2 scale-75">
-          <ScoreBadge value={game.score} />
-        </span>
+        <GameCover title={game.title} cover={game.cover} sizes="128px" />
+        {game.score !== null && (
+          <span className="absolute top-2 right-2 scale-75">
+            <ScoreBadge value={game.score} />
+          </span>
+        )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
         <h3 className="line-clamp-2 font-display text-[17px] leading-[22px] font-extrabold sm:text-xl sm:leading-[25px]">{game.title}</h3>

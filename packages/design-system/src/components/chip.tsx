@@ -9,7 +9,7 @@ export function Chip({ pressed, className, type = "button", ...props }: ChipProp
       type={type}
       aria-pressed={pressed}
       className={cn(
-        "h-8 rounded-full border px-3.5 text-[13px] leading-none font-semibold transition active:scale-[0.97]",
+        "h-8 pointer-coarse:h-11 rounded-full border px-3.5 text-[13px] leading-none font-semibold transition active:scale-[0.97]",
         pressed ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground hover:bg-accent",
         className,
       )}

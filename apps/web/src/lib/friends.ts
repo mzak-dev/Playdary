@@ -1,4 +1,4 @@
-import type { ActivityKind } from "@playdary/design-system";
+import { plural, showToast, type ActivityKind } from "@playdary/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "./supabase";
 
@@ -70,10 +70,10 @@ export const useFriendCards = () =>
     },
   });
 
-export const useFriendActivity = () =>
+export const useFriendActivity = (kinds: ActivityKind[] | null) =>
   useQuery({
-    queryKey: ["social", "activity"],
-    queryFn: async () => (await rpc<EventRow[]>("friend_activity", { p_limit: 40 })).map(toEvent),
+    queryKey: ["social", "activity", kinds],
+    queryFn: async () => (await rpc<EventRow[]>("friend_activity", { p_limit: 40, p_kinds: kinds })).map(toEvent),
   });
 
 export const useFriendDetail = (friendId: string | null) =>
@@ -109,10 +109,19 @@ const pairFilter = (a: string, b: string) => `and(user_id.eq.${a},friend_id.eq.$
 
 type Action = { kind: "send" | "accept" | "end" | "mute" | "unmute"; otherId: string };
 
+const ACTION_ERRORS: Record<Action["kind"], string> = {
+  send: "Nie udało się wysłać zaproszenia. Spróbuj ponownie.",
+  accept: "Nie udało się przyjąć zaproszenia. Spróbuj ponownie.",
+  end: "Nie udało się usunąć znajomego lub zaproszenia. Spróbuj ponownie.",
+  mute: "Nie udało się wyciszyć tej osoby. Spróbuj ponownie.",
+  unmute: "Nie udało się wyłączyć wyciszenia. Spróbuj ponownie.",
+};
+
 export function useFriendAction(userId: string) {
   const client = useQueryClient();
 
   return useMutation({
+    meta: { silent: true },
     mutationFn: async ({ kind, otherId }: Action) => {
       const result =
         kind === "send"
@@ -126,6 +135,7 @@ export function useFriendAction(userId: string) {
                 : await supabase.from("friend_mutes").delete().eq("user_id", userId).eq("friend_id", otherId);
       if (result.error) throw new Error(result.error.message);
     },
+    onError: (_error, { kind }) => showToast(ACTION_ERRORS[kind]),
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: ["social"] }),
@@ -151,3 +161,4 @@ export function relativeTime(timestamp: number, now = Date.now()) {
 
 export const friendsCount = (n: number) => (n === 1 ? "1 znajomy" : `${n} znajomych`);
 export const mutualLabel = (n: number) => (n === 1 ? "1 wspólny znajomy" : `${n} wspólnych znajomych`);
+export const doneCount = (n: number) => `${n} ${plural(n, "ukończona", "ukończone", "ukończonych")}`;
