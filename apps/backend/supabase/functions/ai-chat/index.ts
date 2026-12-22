@@ -151,6 +151,7 @@ const readRound = async (body: ReadableStream<Uint8Array>, send: Send): Promise<
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+  if (Deno.env.get("AI_ENABLED") !== "true") return json(503, { error: "unavailable" });
 
   const authorization = req.headers.get("Authorization") ?? "";
   const url = Deno.env.get("SUPABASE_URL")!;
