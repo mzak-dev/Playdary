@@ -64,9 +64,9 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "refresh") {
-      const { data: account } = await admin.from("linked_accounts").select("external_id, checked_at").eq("user_id", user.id).eq("provider", "steam").maybeSingle();
+      const { data: account } = await admin.from("linked_accounts").select("external_id, games_synced_at").eq("user_id", user.id).eq("provider", "steam").maybeSingle();
       if (!account) return reply({ error: "not_linked" }, 404);
-      if (account.checked_at && Date.now() - Date.parse(account.checked_at) < REFRESH_COOLDOWN_MS) return reply({ error: "too_soon" }, 429);
+      if (account.games_synced_at && Date.now() - Date.parse(account.games_synced_at) < REFRESH_COOLDOWN_MS) return reply({ error: "too_soon" }, 429);
       await syncPresence(admin, key, [account.external_id]);
       await syncRecentGames(admin, key, user.id, account.external_id);
       return reply({ linked: true });

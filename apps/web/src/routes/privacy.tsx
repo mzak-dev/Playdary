@@ -47,7 +47,7 @@ function Privacy() {
         />
       </Section>
       <Section title="Jak działa połączenie ze Steam">
-        <p>Logujesz się na stronie Steam, więc Playdary nie widzi Twojego hasła. Po połączeniu co 5 minut sprawdzamy, w co grasz, a czas gry pobieramy co najmniej raz dziennie, częściej w trakcie gry.</p>
+        <p>Logujesz się na stronie Steam, więc Playdary nie widzi Twojego hasła. Po połączeniu co minutę sprawdzamy, w co grasz, a czas gry pobieramy co najmniej raz dziennie, częściej w trakcie gry i gdy otwierasz swój profil.</p>
         <p>Uruchomioną grę widzą osoby, którym pozwala na to Twoje ustawienie prywatności. Możesz ją ukryć osobnym przełącznikiem. Czas gry widzisz tylko Ty.</p>
         <p>Rozłączenie konta w ustawieniach od razu usuwa numer konta Steam, status i czas gry. Gry dodane do list zostają.</p>
         <p>Playdary nie jest powiązane z Valve ani Steam i nie jest przez nie wspierane.</p>

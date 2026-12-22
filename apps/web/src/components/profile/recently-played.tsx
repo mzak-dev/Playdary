@@ -2,7 +2,7 @@ import { Button, GameCover } from "@playdary/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { relativeTime } from "../../lib/friends";
 import { useSetList } from "../../lib/library";
-import { playtime, useLiveGame, usePlayPrompts, usePlayedGames, useSteamAccount, useSteamAction, type PlayPrompt } from "../../lib/steam";
+import { playtime, useLiveGame, usePlayPrompts, usePlayedGames, useSteamAccount, useSteamAction, useSteamRecheck, type PlayPrompt } from "../../lib/steam";
 import { LoadError } from "../load-error";
 
 const SHOWN = 6;
@@ -14,6 +14,7 @@ export function RecentlyPlayed({ userId }: { userId: string }) {
   const played = usePlayedGames(userId, linked);
   const live = useLiveGame(userId, linked);
   const prompts = usePlayPrompts(userId, linked);
+  useSteamRecheck(userId, linked);
   const setList = useSetList(userId);
   const action = useSteamAction(userId);
 
