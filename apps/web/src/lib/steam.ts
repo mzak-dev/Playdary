@@ -1,6 +1,6 @@
 import { showToast } from "@playdary/design-system";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "./supabase";
 
 export type SteamAccount = { name: string | null; profileVisible: boolean | null; gamesVisible: boolean | null; showPlaying: boolean; autoList: boolean; reviewed: boolean };
@@ -10,7 +10,8 @@ export type PlayPrompt = { kind: "finished" | "return"; gameId: number; title: s
 
 export const LIST_THRESHOLD_MINUTES = 60;
 const LIVE_TTL = 15 * 60_000;
-export const LIVE_REFRESH = 5 * 60_000;
+export const LIVE_REFRESH = 60_000;
+const RECHECK_AFTER = 30_000;
 
 const STEAM_ERRORS: Record<string, string> = {
   unavailable: "Łączenie ze Steam nie jest jeszcze włączone. Spróbuj później.",
@@ -32,6 +33,9 @@ async function callSteam<T>(body: Record<string, unknown>) {
 }
 
 const steamKey = (userId: string) => ["steam", userId];
+
+const reloadSteamData = (client: QueryClient, userId: string) =>
+  Promise.all([steamKey(userId), ["lists", userId], ["lists-games", userId], ["profile-stats", userId], ["games", "browse"]].map((queryKey) => client.invalidateQueries({ queryKey })));
 
 export const useSteamAccount = (userId: string) =>
   useQuery({
@@ -123,6 +127,20 @@ export function useFinishSteamLink(userId: string, params: Record<string, string
   });
 }
 
+export function useSteamRecheck(userId: string, enabled: boolean) {
+  const client = useQueryClient();
+  useQuery({
+    queryKey: ["steam-recheck", userId],
+    enabled,
+    staleTime: RECHECK_AFTER,
+    queryFn: async () => {
+      const { error } = await supabase.functions.invoke("steam-link", { body: { action: "refresh" } });
+      if (!error) void reloadSteamData(client, userId);
+      return !error;
+    },
+  });
+}
+
 export function useSteamAction(userId: string) {
   const client = useQueryClient();
   return useMutation({
@@ -140,7 +158,7 @@ export function useSteamAction(userId: string) {
       if (error) throw new Error("Nie udało się zapisać zmiany. Spróbuj ponownie.");
     },
     onError: (error) => showToast(error.message),
-    onSettled: () => Promise.all([steamKey(userId), ["lists", userId], ["lists-games", userId], ["profile-stats", userId], ["games", "browse"]].map((queryKey) => client.invalidateQueries({ queryKey }))),
+    onSettled: () => reloadSteamData(client, userId),
   });
 }
 

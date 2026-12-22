@@ -78,7 +78,7 @@ export function LinkedAccounts({ userId }: { userId: string }) {
         ))}
       {!steam && account.isSuccess && (
         <p className="text-[13px] leading-[18px] text-muted-foreground">
-          Zapisujemy numer konta Steam, uruchomioną grę i czas gry, a status sprawdzamy co 5 minut.{" "}
+          Zapisujemy numer konta Steam, uruchomioną grę i czas gry, a status sprawdzamy co minutę.{" "}
           <Link to="/privacy" className="underline hover:text-foreground">
             Polityka prywatności
           </Link>

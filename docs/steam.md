@@ -6,7 +6,7 @@ Links a Steam account to show the running game, list recent games and fill the "
 
 1. Get a key at https://steamcommunity.com/dev/apikey for the domain `mzak-dev.github.io`.
 2. `supabase secrets set STEAM_API_KEY=...` (or Dashboard, Edge Functions, Secrets). Without it `steam-link` answers 503 and the site says linking is not enabled.
-3. Once per project, tell the database where the functions live: `select vault.create_secret('https://<ref>.supabase.co', 'project_url');`. Without it the 5-minute job does nothing.
+3. Once per project, tell the database where the functions live: `select vault.create_secret('https://<ref>.supabase.co', 'project_url');`. Without it the sync job does nothing.
 4. `APP_URL` (function secret) overrides the return address, for example `http://localhost:5173/` in development.
 
 The migration creates `sync_playing_secret` in Vault; `pg_cron` sends it to `sync-playing`, which has `verify_jwt = false`.
@@ -20,7 +20,8 @@ The migration creates `sync_playing_secret` in Vault; `pg_cron` sends it to `syn
 
 ## Synchronisation
 
-- Every 5 minutes: status of up to 1000 accounts, 100 per call. A status older than 15 minutes is hidden.
+- Every minute: status of up to 1000 accounts, 100 per call. A status older than 15 minutes is hidden.
+- Opening or returning to your own profile checks Steam at once, at most every 30 seconds.
 - Play time: daily, hourly while playing, and after a game ends.
 - Steam allows 100,000 calls a day.
 - Games are matched by `details.steamId`. Unmatched ones keep the Steam title and no link.
