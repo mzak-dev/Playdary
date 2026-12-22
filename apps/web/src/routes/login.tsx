@@ -1,6 +1,7 @@
 import { Button, SegmentedControl, TextField } from "@playdary/design-system";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { LoginStage } from "../components/login/login-stage";
 import { redirectIfSignedIn } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 
@@ -20,7 +21,13 @@ function Login() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const signingUp = mode === "Załóż konto";
+
+  const startSignUp = () => {
+    setMode("Załóż konto");
+    form.current?.querySelector("input")?.focus();
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -52,10 +59,11 @@ function Login() {
   };
 
   return (
-    <main className="grid min-h-screen place-items-center px-4">
-      <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-5 rounded-lg bg-card p-8">
-        <h1 className="font-display text-4xl leading-[44px] font-extrabold tracking-tight">Playdary</h1>
-        <SegmentedControl label="Tryb" items={MODES} value={mode} onChange={setMode} />
+    <LoginStage onSignUp={signingUp ? undefined : startSignUp}>
+      <form ref={form} onSubmit={submit} className="flex w-full flex-col gap-5 rounded-lg bg-card p-6 shadow-pop ring-1 ring-border sm:p-8">
+        <div className="self-start">
+          <SegmentedControl label="Tryb" items={MODES} value={mode} onChange={setMode} />
+        </div>
         <TextField label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         {signingUp && (
           <TextField label="Nazwa użytkownika" autoComplete="username" required minLength={3} maxLength={32} value={username} onChange={(e) => setUsername(e.target.value)} />
@@ -79,6 +87,6 @@ function Login() {
           <Button type="button" variant="outline" className="flex-1" onClick={() => signInWith("discord")}>Discord</Button>
         </div>
       </form>
-    </main>
+    </LoginStage>
   );
 }
