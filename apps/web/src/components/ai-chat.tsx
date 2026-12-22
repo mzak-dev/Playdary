@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowUp, Database, Sparkles, Square, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Markdown from "react-markdown";
-import { useAiChat, type AiMessage, type AiStatus, type ChatCard } from "../lib/ai-chat";
+import { AI_ENABLED, useAiChat, type AiMessage, type AiStatus, type ChatCard } from "../lib/ai-chat";
 import "./ai-chat.css";
 
 const SUGGESTIONS = ["Jakie gry mają najbliższą premierę?", "Polecisz coś z najwyższą oceną?", "Pokaż gry RPG", "Co mam na swoich listach?"];
@@ -160,6 +160,8 @@ export function AiChat() {
     input.current?.focus();
     void send(suggestion);
   };
+
+  if (!AI_ENABLED) return null;
 
   return (
     <>
