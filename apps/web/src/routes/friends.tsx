@@ -30,7 +30,7 @@ function Friends() {
   const friendCards = useFriendCards();
   const cards = friendCards.data ?? [];
   const requests = useFriendRequests();
-  const playingNow = cards.filter((card) => card.playing);
+  const playingNow = cards.filter((card) => card.playing?.liveSince);
   const incoming = (requests.data ?? []).filter((request) => request.direction === "incoming").length;
   const tabLabel = (item: Tab) => (item === "Zaproszenia" && incoming > 0 ? `Zaproszenia · ${incoming}` : item);
   const labels = TABS.map(tabLabel);
@@ -43,7 +43,7 @@ function Friends() {
           {cards.length > 0 && (
             <div className="flex -space-x-2">
               {cards.slice(0, 5).map((card) => (
-                <Avatar key={card.id} name={card.username} status={card.playing ? "playing" : undefined} className="ring-2 ring-background" />
+                <Avatar key={card.id} name={card.username} status={card.playing?.liveSince ? "playing" : undefined} className="ring-2 ring-background" />
               ))}
             </div>
           )}

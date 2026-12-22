@@ -5,6 +5,7 @@ import { useFriendCards } from "../../lib/friends";
 import { useMyFriends, useRatedGames } from "../../lib/profile";
 import { averageScore, histogram, topGenres } from "../../lib/taste";
 import { LoadError } from "../load-error";
+import { RecentlyPlayed } from "./recently-played";
 
 const Card = ({ title, action, className = "", index = 0, children }: { title: string; action?: ReactNode; className?: string; index?: number; children: ReactNode }) => (
   <Reveal index={index} className={`flex ${className}`}>
@@ -38,6 +39,7 @@ export function Overview({ userId, onShowRatings }: { userId: string; onShowRati
 
   return (
     <div className="grid gap-4 md:grid-cols-6">
+      <RecentlyPlayed userId={userId} />
       <Card title="Twój gust" className="md:col-span-3">
         {average === null ? (
           <p className="text-muted-foreground">Oceń pierwszą grę, żeby zobaczyć swój gust.</p>

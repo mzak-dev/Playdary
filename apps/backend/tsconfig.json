@@ -11,6 +11,7 @@
   "include": [
     "scripts",
     "tests",
-    "supabase/functions/ai-chat/router.ts"
+    "supabase/functions/ai-chat/router.ts",
+    "supabase/functions/_shared/steam.ts"
   ]
 }

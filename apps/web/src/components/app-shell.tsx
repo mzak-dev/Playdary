@@ -65,7 +65,7 @@ export function AppShell({ session, title, active = "home", children }: AppShell
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
         {children}
       </main>
-      <Footer />
+      <Footer privacyHref={`${import.meta.env.BASE_URL}privacy`} />
       <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(88px+env(safe-area-inset-bottom))] z-[44] flex justify-center">
         {!online && <p className="rounded-full bg-popover px-5 py-2.5 text-center text-sm font-semibold text-popover-foreground shadow-pop ring-1 ring-border">Brak połączenia. Dane wczytają się po jego przywróceniu.</p>}
       </div>
